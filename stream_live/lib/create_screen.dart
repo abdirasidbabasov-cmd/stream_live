@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'clan_screen.dart';
 import 'effects_sheet.dart';
-import 'live_gifts_settings.dart';
+import 'live_settings.dart';
 
 class CreateScreen extends StatefulWidget {
   final Function(String title, bool isVideo) onPublish;
