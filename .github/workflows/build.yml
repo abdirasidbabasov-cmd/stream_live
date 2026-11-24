@@ -8,8 +8,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-      - run: cd stream_live && flutter pub get && flutter build apk --release
+      - run: cd stream_live && flutter pub get && flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: stream_live/build/app/outputs/flutter-apk/app-release.apk
+          path: stream_live/build/app/outputs/flutter-apk/app-debug.apk
