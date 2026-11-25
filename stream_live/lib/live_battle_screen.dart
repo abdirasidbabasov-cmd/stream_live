@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'live_camera_view.dart';
 
 class LiveBattleScreen extends StatefulWidget {
   final String title;
@@ -75,7 +76,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
 
   Widget _pill(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(14)),
+    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
     child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
   );
 
@@ -85,9 +86,9 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     final ratio = (_leftScore / total).clamp(0.15, 0.85);
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3E2723), Color(0xFF1C1C1E), Colors.black])),
-        child: SafeArea(child: Column(children: [
+      body: Stack(fit: StackFit.expand, children: [
+        if (!_isPkBattle) const LiveCameraView(lensIndex: 1),
+        SafeArea(child: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 8, 4),
             child: Row(children: [
@@ -97,7 +98,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
               const SizedBox(width: 8),
               Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFFE2C55), borderRadius: BorderRadius.circular(16)), child: const Text('+ Подписаться', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
               const Spacer(),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(12)), child: const Text('167', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)), child: const Text('167', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
               IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 22), onPressed: widget.onClose),
             ]),
           ),
@@ -112,20 +113,15 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
               Expanded(flex: ((1 - ratio) * 100).round(), child: Container(color: const Color(0xFF1E88E5), padding: const EdgeInsets.only(right: 10), alignment: Alignment.centerRight, child: Text('$_rightScore', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)))),
             ])),
             SizedBox(height: 230, child: Row(children: [
-              Expanded(child: Container(color: const Color(0xFF263238), child: const Center(child: Text('A.B (Вы)', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))))),
+              const Expanded(child: LiveCameraView(lensIndex: 1)),
               Expanded(child: Container(color: const Color(0xFF4A148C), child: const Center(child: Text('RAFA... +', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))))),
             ])),
             GestureDetector(
               onTap: () => setState(() => _x3Active = !_x3Active),
               child: Container(margin: const EdgeInsets.only(top: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF4A1525), borderRadius: BorderRadius.circular(14)), child: Text(_x3Active ? 'x3 подарочных очков  |  17 с.' : 'Обычный режим (x1)', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
             ),
-          ] else
-            const Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              CircleAvatar(radius: 42, backgroundColor: Color(0xFF111111), child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 26, fontWeight: FontWeight.bold))),
-              SizedBox(height: 8),
-              Text('Прямой эфир • Нажмите ⚡ внизу для батла', style: TextStyle(color: Colors.white54, fontSize: 12)),
-            ]))),
-          if (_isPkBattle) const Spacer(),
+          ],
+          const Spacer(),
           SizedBox(
             height: 155,
             child: ListView.builder(
@@ -134,14 +130,14 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
               itemBuilder: (_, i) {
                 final m = _chat[i];
                 if (m['join'] == true) {
-                  return Container(margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(14)), child: Text('👋  ${m['user']} ${m['text']}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)));
+                  return Container(margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)), child: Text('👋  ${m['user']} ${m['text']}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)));
                 }
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 7),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     CircleAvatar(radius: 13, backgroundColor: m['c'] as Color, child: Text((m['user'] as String).toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
                     const SizedBox(width: 8),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(m['user'], style: const TextStyle(color: Colors.white60, fontSize: 11, fontWeight: FontWeight.w600)), Text(m['text'], style: const TextStyle(color: Colors.white, fontSize: 13))])),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(m['user'], style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)), Text(m['text'], style: const TextStyle(color: Colors.white, fontSize: 13))])),
                   ]),
                 );
               },
@@ -150,19 +146,18 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
             child: Row(children: [
-              Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { setState(() => _chat.add({'user': 'A.B', 'text': txt.trim(), 'join': false, 'c': const Color(0xFF111111)})); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
+              Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { setState(() => _chat.add({'user': 'A.B', 'text': txt.trim(), 'join': false, 'c': const Color(0xFF111111)})); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
+              const SizedBox(width: 6),              GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.black54, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
               const SizedBox(width: 6),
-              GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.white12, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
-              const SizedBox(width: 6),
-              GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('🌹', style: TextStyle(fontSize: 18)))),
+              GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Text('🌹', style: TextStyle(fontSize: 18)))),
               const SizedBox(width: 6),
               GestureDetector(onTap: _openGifts, child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFFFE2C55), child: Icon(Icons.card_giftcard, color: Colors.white, size: 19))),
               const SizedBox(width: 6),
-              const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Icon(Icons.reply, color: Colors.white, size: 19)),
+              const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Icon(Icons.reply, color: Colors.white, size: 19)),
             ]),
           ),
         ])),
-      ),
+      ]),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'clan_screen.dart';
 import 'effects_sheet.dart';
+import 'live_camera_view.dart';
 import 'live_settings.dart';
 
 class CreateScreen extends StatefulWidget {
@@ -12,11 +14,11 @@ class CreateScreen extends StatefulWidget {
 }
 
 class _CreateScreenState extends State<CreateScreen> {
-  int _bottomMode = 0, _streamType = 1;
+  int _bottomMode = 0, _streamType = 1, _lensIndex = 1;
   bool _showBanner = true, _noiseReduce = false;
   String _quality = '480p';
-  String? _effectId, _effectName;
-  Color _camColor = const Color(0xFF1A1A1A);
+  String? _effectId, _effectName, _pickedMediaName;
+  Color? _camTint;
   final _titleCtrl = TextEditingController();
 
   Widget _tool(IconData ic, String label, {bool dot = false, VoidCallback? onTap}) => GestureDetector(
@@ -37,7 +39,7 @@ class _CreateScreenState extends State<CreateScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => EffectsSheet(
         selectedId: _effectId,
-        onSelect: (id, name, tint) => setState(() { _effectId = id; _effectName = name; _camColor = tint ?? const Color(0xFF1A1A1A); }),
+        onSelect: (id, name, tint) => setState(() { _effectId = id; _effectName = name; _camTint = tint; }),
       ),
     );
   }
@@ -55,15 +57,24 @@ class _CreateScreenState extends State<CreateScreen> {
     );
   }
 
+  Future<void> _pickFromGallery() async {
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (file != null && mounted) {
+      setState(() {
+        _pickedMediaName = file.name;
+        if (_titleCtrl.text.isEmpty) _titleCtrl.text = 'Фото: ${file.name}';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLiveMode = _bottomMode == 0;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      color: _camColor,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(fit: StackFit.expand, children: [
+        LiveCameraView(lensIndex: _lensIndex, filterTint: _camTint),
+        SafeArea(
           child: Column(children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -71,23 +82,23 @@ class _CreateScreenState extends State<CreateScreen> {
                 IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 28), onPressed: () => Navigator.pop(context)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: _noiseReduce ? const Color(0xFF00C896).withOpacity(0.85) : Colors.black38, borderRadius: BorderRadius.circular(16)),
+                  decoration: BoxDecoration(color: _noiseReduce ? const Color(0xFF00C896).withOpacity(0.85) : Colors.black45, borderRadius: BorderRadius.circular(16)),
                   child: Text(
                     _noiseReduce ? '🎙️ Шумоподавление ВКЛ • $_quality' : (_effectName != null ? '✨ $_effectName' : '💲 Прогрессивные • $_quality'),
                     style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const Spacer(),
-                const CircleAvatar(radius: 16, backgroundColor: Colors.black38, child: Icon(Icons.shield_outlined, color: Colors.white, size: 18)),
+                const CircleAvatar(radius: 16, backgroundColor: Colors.black45, child: Icon(Icons.shield_outlined, color: Colors.white, size: 18)),
                 const SizedBox(width: 8),
-                const CircleAvatar(radius: 16, backgroundColor: Colors.black38, child: Icon(Icons.slideshow, color: Colors.white, size: 18)),
+                const CircleAvatar(radius: 16, backgroundColor: Colors.black45, child: Icon(Icons.slideshow, color: Colors.white, size: 18)),
               ]),
             ),
             if (_showBanner && isLiveMode)
               Container(
                 margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)),
                 child: Row(children: [
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('LIVE FEST 2026', style: TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.bold)),
@@ -97,13 +108,23 @@ class _CreateScreenState extends State<CreateScreen> {
                 ]),
               ),
             const Spacer(),
+            if (!isLiveMode)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.black54, foregroundColor: Colors.white),
+                  onPressed: _pickFromGallery,
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: Text(_pickedMediaName == null ? 'Выбрать фото из галереи' : 'Выбрано: $_pickedMediaName'),
+                ),
+              ),
             if (isLiveMode) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: GridView.count(
                   shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 5, childAspectRatio: 0.95,
                   children: [
-                    _tool(Icons.flip_camera_ios_outlined, 'Повернуть'),
+                    _tool(Icons.flip_camera_ios_outlined, 'Повернуть', onTap: () => setState(() => _lensIndex = _lensIndex == 1 ? 0 : 1)),
                     _tool(Icons.auto_fix_high, 'Улучшение', dot: true),
                     _tool(Icons.auto_awesome, 'Эффекты', dot: true, onTap: _openEffects),
                     _tool(Icons.settings_outlined, 'Настройки', dot: true, onTap: _openSettings),
@@ -121,7 +142,7 @@ class _CreateScreenState extends State<CreateScreen> {
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 14),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 const CircleAvatar(radius: 16, backgroundColor: Color(0xFF111111), child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold))),
                 const SizedBox(width: 10),
@@ -158,14 +179,11 @@ class _CreateScreenState extends State<CreateScreen> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 GestureDetector(onTap: () => setState(() => _bottomMode = 0), child: Text('ЭФИР', style: TextStyle(color: _bottomMode == 0 ? Colors.white : Colors.white54, fontWeight: FontWeight.bold, fontSize: 13))),
                 const SizedBox(width: 24),
-                GestureDetector(onTap: () => setState(() => _bottomMode = 1), child: Text('КАМЕРА', style: TextStyle(color: _bottomMode == 1 ? Colors.white : Colors.white54, fontWeight: FontWeight.bold, fontSize: 13))),
-                const SizedBox(width: 24),
-                GestureDetector(onTap: () => setState(() => _bottomMode = 2), child: Text('ФОТО / ВИДЕО', style: TextStyle(color: _bottomMode == 2 ? Colors.white : Colors.white54, fontWeight: FontWeight.bold, fontSize: 13))),
               ]),
             ),
           ]),
         ),
-      ),
+      ]),
     );
   }
 }
