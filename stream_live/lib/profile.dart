@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'post_widgets.dart';
 
 class ProfileTab extends StatefulWidget {
   final int bal;
@@ -112,11 +113,18 @@ class _ProfileTabState extends State<ProfileTab> {
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 0.72, crossAxisSpacing: 1.5, mainAxisSpacing: 1.5),
           itemBuilder: (_, i) {
             final p = widget.posts[i];
-            return Container(color: p['color'], padding: const EdgeInsets.all(6), child: Stack(children: [
-              Center(child: Text(p['desc'], maxLines: 3, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11))),
-              if (p['pin'] == true) Positioned(top: 0, left: 0, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFE2C55), borderRadius: BorderRadius.circular(3)), child: const Text('Закреплено', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)))),
-              Positioned(bottom: 0, left: 0, child: Row(children: [const Icon(Icons.play_arrow_outlined, color: Colors.white, size: 15), Text(p['views'], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600))])),
-            ]));
+            return GestureDetector(
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FullScreenPostView(
+                post: p,
+                onPinToggle: () => setState(() => p['pin'] = !(p['pin'] == true)),
+                onDelete: () => setState(() => widget.posts.removeAt(i)),
+              ))),
+              child: Container(color: p['color'], padding: const EdgeInsets.all(6), child: Stack(children: [
+                Center(child: Text(p['desc'], maxLines: 3, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                if (p['pin'] == true) Positioned(top: 0, left: 0, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFE2C55), borderRadius: BorderRadius.circular(3)), child: const Text('Закреплено', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)))),
+                Positioned(bottom: 0, left: 0, child: Row(children: [const Icon(Icons.play_arrow_outlined, color: Colors.white, size: 15), Text(p['views'], style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600))])),
+              ])),
+            );
           },
         ),
       ])),

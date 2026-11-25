@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'post_widgets.dart';
 
 class HomeTab extends StatefulWidget {
   final List<Map<String, dynamic>> extraPosts;
@@ -115,7 +116,7 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     if (_watchingOthersLive) return _buildOtherLivesView();
     final allFeed = [
-      ...widget.extraPosts.where((p) => p['pin'] != true).map((p) => {'author': p['author'], 'desc': p['desc'], 'headline': p['desc'], 'schedule': '', 'likes': p['views'] ?? '10', 'liked': false, 'comments': '3', 'saves': '1', 'shares': '0', 'live': false, 'color': p['color']}),
+      ...widget.extraPosts.where((p) => p['pin'] != true).map((p) => {'author': p['author'], 'desc': p['desc'], 'headline': p['desc'], 'schedule': '', 'likes': p['views'] ?? '10', 'liked': false, 'comments': '3', 'saves': '1', 'shares': '0', 'live': false, 'color': p['color'], 'commentList': p['commentList']}),
       ..._recFeed,
     ];
 
@@ -127,6 +128,7 @@ class _HomeTabState extends State<HomeTab> {
           itemCount: allFeed.length,
           itemBuilder: (_, i) {
             final v = allFeed[i];
+            final cCount = '${(v['commentList'] as List?)?.length ?? v['comments']}';
             return Container(
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [v['color'], Colors.black])),
               padding: const EdgeInsets.fromLTRB(16, 90, 12, 16),
@@ -151,7 +153,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const SizedBox(height: 14),
                   _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFE2C55) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
-                  _sideBtn(Icons.chat_bubble, v['comments']),
+                  _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
                   _sideBtn(Icons.bookmark, v['saves']),
                   _sideBtn(Icons.reply, v['shares']),
                 ]),
@@ -170,7 +172,6 @@ class _HomeTabState extends State<HomeTab> {
             GestureDetector(onTap: () => setState(() => _topTab = 0), child: Text('Подписки', style: TextStyle(color: _topTab == 0 ? Colors.white : Colors.white60, fontSize: 16, fontWeight: FontWeight.bold))),
             const SizedBox(width: 16),
             GestureDetector(onTap: () => setState(() => _topTab = 1), child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Рекомендации', style: TextStyle(color: _topTab == 1 ? Colors.white : Colors.white60, fontSize: 16, fontWeight: FontWeight.bold)),
               if (_topTab == 1) Container(margin: const EdgeInsets.only(top: 3), height: 2.5, width: 26, color: Colors.white),
             ])),
             const Spacer(),

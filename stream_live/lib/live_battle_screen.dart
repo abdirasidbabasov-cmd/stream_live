@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'live_camera_view.dart';
 
@@ -15,8 +16,11 @@ class LiveBattleScreen extends StatefulWidget {
 
 class _LiveBattleScreenState extends State<LiveBattleScreen> {
   bool _isPkBattle = false, _x3Active = true;
-  int _leftScore = 3077, _rightScore = 4448, _galleryCount = 0;
+  int _leftScore = 3077, _rightScore = 4448, _galleryCount = 0, _likes = 2800;
+  String? _activeGiftBanner;
+  final List<Map<String, dynamic>> _hearts = [];
   final _msgCtrl = TextEditingController();
+  final _rnd = Random();
 
   final List<Map<String, dynamic>> _chat = [
     {'user': 'shodiyorabsadikovs', 'text': 'privet krasavitsa', 'join': false, 'c': const Color(0xFF455A64)},
@@ -24,6 +28,18 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     {'user': 'shodiyorabsadikovs', 'text': 'atkuda vi', 'join': false, 'c': const Color(0xFF455A64)},
     {'user': 'Руслан', 'text': 'теперь с нами', 'join': true, 'c': const Color(0xFF1B5E20)},
   ];
+
+  void _spawnHeart() {
+    final id = DateTime.now().microsecondsSinceEpoch + _rnd.nextInt(999);
+    final colors = [const Color(0xFFFE2C55), Colors.pinkAccent, Colors.amber, Colors.purpleAccent, Colors.cyanAccent];
+    setState(() {
+      _likes++;
+      _hearts.add({'id': id, 'right': 16.0 + _rnd.nextInt(45), 'color': colors[_rnd.nextInt(colors.length)]});
+    });
+    Future.delayed(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _hearts.removeWhere((h) => h['id'] == id));
+    });
+  }
 
   void _sendGift(String name, int cost, int pts) {
     if (widget.bal < cost) {
@@ -35,7 +51,14 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     setState(() {
       if (_isPkBattle) _leftScore += gained;
       if (_galleryCount < 14) _galleryCount++;
+      _activeGiftBanner = 'A.B отправил(-а) $name (+$gained)';
       _chat.add({'user': 'A.B', 'text': 'отправил(-а) Подарок «$name»', 'join': true, 'c': const Color(0xFFD4AF37)});
+    });
+    for (int i = 0; i < 4; i++) {
+      Future.delayed(Duration(milliseconds: i * 120), _spawnHeart);
+    }
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _activeGiftBanner = null);
     });
   }
 
@@ -86,68 +109,74 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     final ratio = (_leftScore / total).clamp(0.15, 0.85);
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Stack(fit: StackFit.expand, children: [
-        if (!_isPkBattle) const LiveCameraView(lensIndex: 1),
-        SafeArea(child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 8, 4),
-            child: Row(children: [
-              const CircleAvatar(radius: 17, backgroundColor: Color(0xFF111111), child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold))),
-              const SizedBox(width: 8),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)), const Text('♥ 2.8K', style: TextStyle(color: Colors.white70, fontSize: 11))]),
-              const SizedBox(width: 8),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFFE2C55), borderRadius: BorderRadius.circular(16)), child: const Text('+ Подписаться', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-              const Spacer(),
-              Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)), child: const Text('167', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-              IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 22), onPressed: widget.onClose),
-            ]),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            child: Row(children: [_pill('🔥 Ежедневный рейтинг'), const Spacer(), _pill('Галерея  $_galleryCount/14'), const SizedBox(width: 6), _pill('Путь к милли...')]),
-          ),
-          if (_isPkBattle) ...[
-            const SizedBox(height: 6),
-            SizedBox(height: 22, child: Row(children: [
-              Expanded(flex: (ratio * 100).round(), child: Container(color: const Color(0xFFFE2C55), padding: const EdgeInsets.only(left: 10), alignment: Alignment.centerLeft, child: Text('$_leftScore', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)))),
-              Expanded(flex: ((1 - ratio) * 100).round(), child: Container(color: const Color(0xFF1E88E5), padding: const EdgeInsets.only(right: 10), alignment: Alignment.centerRight, child: Text('$_rightScore', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)))),
-            ])),
-            SizedBox(height: 230, child: Row(children: [
-              const Expanded(child: LiveCameraView(lensIndex: 1)),
-              Expanded(child: Container(color: const Color(0xFF4A148C), child: const Center(child: Text('RAFA... +', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))))),
-            ])),
-            GestureDetector(
-              onTap: () => setState(() => _x3Active = !_x3Active),
-              child: Container(margin: const EdgeInsets.only(top: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF4A1525), borderRadius: BorderRadius.circular(14)), child: Text(_x3Active ? 'x3 подарочных очков  |  17 с.' : 'Обычный режим (x1)', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+      body: GestureDetector(
+        onTap: _spawnHeart,
+        child: Stack(fit: StackFit.expand, children: [
+          if (!_isPkBattle) const LiveCameraView(lensIndex: 1),
+          ..._hearts.map((h) => TweenAnimationBuilder<double>(
+            key: ValueKey(h['id']),
+            tween: Tween(begin: 0.0, end: 1.0),
+            duration: const Duration(milliseconds: 1050),
+            builder: (_, val, child) => Positioned(
+              right: h['right'] as double,
+              bottom: 70 + val * 260,
+              child: Opacity(opacity: (1 - val).clamp(0.0, 1.0), child: Transform.scale(scale: 0.7 + val * 0.6, child: child)),
             ),
-          ],
-          const Spacer(),
-          SizedBox(
-            height: 155,
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: _chat.length,
-              itemBuilder: (_, i) {
-                final m = _chat[i];
-                if (m['join'] == true) {
-                  return Container(margin: const EdgeInsets.only(bottom: 6), padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)), child: Text('👋  ${m['user']} ${m['text']}', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)));
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 7),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    CircleAvatar(radius: 13, backgroundColor: m['c'] as Color, child: Text((m['user'] as String).toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                    const SizedBox(width: 8),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(m['user'], style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600)), Text(m['text'], style: const TextStyle(color: Colors.white, fontSize: 13))])),
-                  ]),
-                );
-              },
+            child: Icon(Icons.favorite, color: h['color'] as Color, size: 30),
+          )),
+          SafeArea(child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 4),
+              child: Row(children: [
+                const CircleAvatar(radius: 17, backgroundColor: Color(0xFF111111), child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 8),
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)), Text('♥ $_likes', style: const TextStyle(color: Colors.white70, fontSize: 11))]),
+                const SizedBox(width: 8),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: const Color(0xFFFE2C55), borderRadius: BorderRadius.circular(16)), child: const Text('+ Подписаться', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+                const Spacer(),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)), child: const Text('167', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+                IconButton(icon: const Icon(Icons.close, color: Colors.white, size: 22), onPressed: widget.onClose),
+              ]),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-            child: Row(children: [
-              Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { setState(() => _chat.add({'user': 'A.B', 'text': txt.trim(), 'join': false, 'c': const Color(0xFF111111)})); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
-              const SizedBox(width: 6),              GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.black54, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Row(children: [_pill('🔥 Ежедневный рейтинг'), const Spacer(), _pill('Галерея  $_galleryCount/14'), const SizedBox(width: 6), _pill('Путь к милли...')]),
+            ),
+            if (_isPkBattle) ...[
+              const SizedBox(height: 6),
+              SizedBox(height: 22, child: Row(children: [
+                Expanded(flex: (ratio * 100).round(), child: Container(color: const Color(0xFFFE2C55), padding: const EdgeInsets.only(left: 10), alignment: Alignment.centerLeft, child: Text('$_leftScore', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)))),
+                Expanded(flex: ((1 - ratio) * 100).round(), child: Container(color: const Color(0xFF1E88E5), padding: const EdgeInsets.only(right: 10), alignment: Alignment.centerRight, child: Text('$_rightScore', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12)))),
+              ])),
+              SizedBox(height: 230, child: Row(children: [
+                const Expanded(child: LiveCameraView(lensIndex: 1)),
+                Expanded(child: Container(color: const Color(0xFF4A148C), child: const Center(child: Text('RAFA... +', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.bold))))),
+              ])),
+              GestureDetector(
+                onTap: () => setState(() => _x3Active = !_x3Active),
+                child: Container(margin: const EdgeInsets.only(top: 6), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), decoration: BoxDecoration(color: const Color(0xFF4A1525), borderRadius: BorderRadius.circular(14)), child: Text(_x3Active ? 'x3 подарочных очков  |  17 с.' : 'Обычный режим (x1)', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+              ),
+            ],
+            const Spacer(),
+            if (_activeGiftBanner != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFFE2C55), Color(0xFFFF8F00)]), borderRadius: BorderRadius.circular(20)),
+                  child: Text(_activeGiftBanner!, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                ),
+              ),
+            SizedBox(
+              height: 155,
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: _chat.length,
+                itemBuilder: (_, i) {
+                  final m = _chat[i];
+                  if (m['join'] == true) {
+              GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.black54, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
               const SizedBox(width: 6),
               GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Text('🌹', style: TextStyle(fontSize: 18)))),
               const SizedBox(width: 6),
