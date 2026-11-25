@@ -18,7 +18,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   @override
   void initState() {
     super.initState();
-    _initCam();
+    Future.delayed(const Duration(milliseconds: 350), _initCam);
   }
 
   @override
@@ -28,14 +28,27 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   }
 
   Future<void> _initCam() async {
-    await [Permission.camera, Permission.microphone].request();
+    final st = await [Permission.camera, Permission.microphone].request();
+    if (!st[Permission.camera]!.isGranted) return;
     final cams = await availableCameras();
     if (cams.isEmpty) return;
-    final idx = widget.lensIndex < cams.length ? widget.lensIndex : 0;
+
+    final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+    final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
+
     await _ctrl?.dispose();
-    _ctrl = CameraController(cams[idx], ResolutionPreset.medium, enableAudio: true);
-    await _ctrl!.initialize();
-    if (mounted) setState(() => _ready = true);
+    final ctrl = CameraController(cam, ResolutionPreset.medium, enableAudio: true);
+    try {
+      await ctrl.initialize();
+      if (!mounted) {
+        await ctrl.dispose();
+        return;
+      }
+      setState(() {
+        _ctrl = ctrl;
+        _ready = true;
+      });
+    } catch (_) {}
   }
 
   @override
@@ -46,11 +59,21 @@ class _LiveCameraViewState extends State<LiveCameraView> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready || _ctrl == null) {
-      return Container(color: const Color(0xFF1A1A1A), child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))));
+    if (!_ready || _ctrl == null || !_ctrl!.value.isInitialized) {
+      return Container(
+        color: const Color(0xFF141416),
+        child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
+      );
     }
     return Stack(fit: StackFit.expand, children: [
-      CameraPreview(_ctrl!),
+      FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(
+          width: _ctrl!.value.previewSize?.height ?? 720,
+          height: _ctrl!.value.previewSize?.width ?? 1280,
+          child: CameraPreview(_ctrl!),
+        ),
+      ),
       if (widget.filterTint != null) Container(color: widget.filterTint!.withOpacity(0.28)),
     ]);
   }
