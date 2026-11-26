@@ -12,99 +12,133 @@ class LiveCameraView extends StatefulWidget {
 }
 
 class _LiveCameraViewState extends State<LiveCameraView> {
+  static Future<void> _cameraLock = Future.value();
   static List<CameraDescription>? _cachedCams;
-  static bool _permGranted = false;
   CameraController? _ctrl;
-  bool _busy = false;
+  String? _errorText;
+  int _epoch = 0;
 
   @override
   void initState() {
     super.initState();
-    _initCam();
+    _restartCamera();
   }
 
   @override
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.lensIndex != widget.lensIndex) _switchLens();
+    if (oldWidget.lensIndex != widget.lensIndex) {
+      _restartCamera();
+    }
   }
 
-  CameraDescription _pickCam(List<CameraDescription> cams) {
-    final dir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-    return cams.firstWhere((c) => c.lensDirection == dir, orElse: () => cams.first);
-  }
+  void _restartCamera() {
+    final currentEpoch = ++_epoch;
+    final oldCtrl = _ctrl;
+    if (mounted) {
+      setState(() {
+        _ctrl = null;
+        _errorText = null;
+      });
+    } else {
+      _ctrl = null;
+    }
 
-  Future<void> _initCam() async {
-    if (_busy) return;
-    _busy = true;
-    try {
-      if (!_permGranted) {
-        final st = await [Permission.camera, Permission.microphone].request();
-        _permGranted = st[Permission.camera]?.isGranted == true;
-        if (!_permGranted) return;
+    _cameraLock = _cameraLock.then((_) async {
+      try {
+        await oldCtrl?.dispose();
+      } catch (_) {}
+
+      if (!mounted || currentEpoch != _epoch) return;
+
+      try {
+        final camStatus = await Permission.camera.request();
+        await Permission.microphone.request();
+        if (!camStatus.isGranted) {
+          if (mounted && currentEpoch == _epoch) {
+            setState(() => _errorText = 'Нет доступа к камере. Разрешите в настройках.');
+          }
+          return;
+        }
+
+        _cachedCams ??= await availableCameras();
+        final cams = _cachedCams!;
+        if (cams.isEmpty) {
+          if (mounted && currentEpoch == _epoch) {
+            setState(() => _errorText = 'Камеры не найдены на устройстве');
+          }
+          return;
+        }
+
+        final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+        final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
+
+        final nextCtrl = CameraController(cam, ResolutionPreset.medium, enableAudio: false);
+        await nextCtrl.initialize();
+
+        if (!mounted || currentEpoch != _epoch) {
+          await nextCtrl.dispose();
+          return;
+        }
+
+        setState(() => _ctrl = nextCtrl);
+      } catch (e) {
+        if (mounted && currentEpoch == _epoch) {
+          setState(() => _errorText = 'Ошибка камеры: $e');
+        }
       }
-      _cachedCams ??= await availableCameras();
-      if (_cachedCams!.isEmpty) return;
-
-      final ctrl = CameraController(_pickCam(_cachedCams!), ResolutionPreset.low, enableAudio: true);
-      await ctrl.initialize();
-      if (!mounted) {
-        await ctrl.dispose();
-        return;
-      }
-      setState(() => _ctrl = ctrl);
-    } catch (_) {
-    } finally {
-      _busy = false;
-    }
-  }
-
-  Future<void> _switchLens() async {
-    final c = _ctrl;
-    final cams = _cachedCams;
-    if (c == null || cams == null || cams.length < 2 || _busy) {
-      await _initCam();
-      return;
-    }
-    _busy = true;
-    try {
-      await c.setDescription(_pickCam(cams));
-      if (mounted) setState(() {});
-    } catch (_) {
-      final old = _ctrl;
-      if (mounted) setState(() => _ctrl = null);
-      await old?.dispose();
-      _busy = false;
-      await _initCam();
-      return;
-    } finally {
-      _busy = false;
-    }
+    });
   }
 
   @override
   void dispose() {
-    final old = _ctrl;
+    _epoch++;
+    final oldCtrl = _ctrl;
     _ctrl = null;
-    old?.dispose();
+    _cameraLock = _cameraLock.then((_) async {
+      try {
+        await oldCtrl?.dispose();
+      } catch (_) {}
+    });
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = _ctrl;
+    if (_errorText != null) {
+      return Container(
+        color: const Color(0xFF141416),
+        padding: const EdgeInsets.all(20),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.videocam_off, color: Colors.white54, size: 42),
+            const SizedBox(height: 10),
+            Text(_errorText!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFE2C55)),
+              onPressed: _restartCamera,
+              child: const Text('Включить камеру', style: TextStyle(color: Colors.white)),
+            ),
+          ]),
+        ),
+      );
+    }
+
     if (c == null || !c.value.isInitialized) {
       return Container(
         color: const Color(0xFF141416),
         child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
       );
     }
+
     return Stack(fit: StackFit.expand, children: [
       FittedBox(
         fit: BoxFit.cover,
         child: SizedBox(
-          width: c.value.previewSize?.height ?? 480,
-          height: c.value.previewSize?.width ?? 640,
+          width: c.value.previewSize?.height ?? 720,
+          height: c.value.previewSize?.width ?? 1280,
           child: CameraPreview(c),
         ),
       ),
