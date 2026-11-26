@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 class LiveCameraView extends StatefulWidget {
-  final int lensIndex; // 1 - фронтальная, 0 - основная
+  final int lensIndex;
   final Color? filterTint;
   const LiveCameraView({super.key, this.lensIndex = 1, this.filterTint});
 
@@ -13,12 +13,12 @@ class LiveCameraView extends StatefulWidget {
 
 class _LiveCameraViewState extends State<LiveCameraView> {
   CameraController? _ctrl;
-  bool _ready = false;
+  bool _isSwitching = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 350), _initCam);
+    Future.delayed(const Duration(milliseconds: 300), _initCam);
   }
 
   @override
@@ -28,15 +28,32 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   }
 
   Future<void> _initCam() async {
+    if (_isSwitching) return;
+    _isSwitching = true;
+
+    final old = _ctrl;
+    if (mounted) {
+      setState(() => _ctrl = null);
+    } else {
+      _ctrl = null;
+    }
+    await old?.dispose();
+
     final st = await [Permission.camera, Permission.microphone].request();
-    if (!st[Permission.camera]!.isGranted) return;
+    if (!st[Permission.camera]!.isGranted) {
+      _isSwitching = false;
+      return;
+    }
+
     final cams = await availableCameras();
-    if (cams.isEmpty) return;
+    if (cams.isEmpty) {
+      _isSwitching = false;
+      return;
+    }
 
     final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
     final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
 
-    await _ctrl?.dispose();
     final ctrl = CameraController(cam, ResolutionPreset.medium, enableAudio: true);
     try {
       await ctrl.initialize();
@@ -44,22 +61,26 @@ class _LiveCameraViewState extends State<LiveCameraView> {
         await ctrl.dispose();
         return;
       }
-      setState(() {
-        _ctrl = ctrl;
-        _ready = true;
-      });
-    } catch (_) {}
+      setState(() => _ctrl = ctrl);
+    } catch (_) {
+      await ctrl.dispose();
+    } finally {
+      _isSwitching = false;
+    }
   }
 
   @override
   void dispose() {
-    _ctrl?.dispose();
+    final old = _ctrl;
+    _ctrl = null;
+    old?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready || _ctrl == null || !_ctrl!.value.isInitialized) {
+    final c = _ctrl;
+    if (c == null || !c.value.isInitialized || _isSwitching) {
       return Container(
         color: const Color(0xFF141416),
         child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
@@ -69,9 +90,9 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       FittedBox(
         fit: BoxFit.cover,
         child: SizedBox(
-          width: _ctrl!.value.previewSize?.height ?? 720,
-          height: _ctrl!.value.previewSize?.width ?? 1280,
-          child: CameraPreview(_ctrl!),
+          width: c.value.previewSize?.height ?? 720,
+          height: c.value.previewSize?.width ?? 1280,
+          child: CameraPreview(c),
         ),
       ),
       if (widget.filterTint != null) Container(color: widget.filterTint!.withOpacity(0.28)),
