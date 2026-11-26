@@ -14,6 +14,7 @@ class LiveCameraView extends StatefulWidget {
 class _LiveCameraViewState extends State<LiveCameraView> {
   static Future<void> _cameraLock = Future.value();
   static List<CameraDescription>? _cachedCams;
+  static bool _permChecked = false;
   CameraController? _ctrl;
   String? _errorText;
   int _epoch = 0;
@@ -52,13 +53,15 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       if (!mounted || currentEpoch != _epoch) return;
 
       try {
-        final camStatus = await Permission.camera.request();
-        await Permission.microphone.request();
-        if (!camStatus.isGranted) {
-          if (mounted && currentEpoch == _epoch) {
-            setState(() => _errorText = 'Нет доступа к камере. Разрешите в настройках.');
+        if (!_permChecked) {
+          final camStatus = await Permission.camera.request();
+          if (!camStatus.isGranted) {
+            if (mounted && currentEpoch == _epoch) {
+              setState(() => _errorText = 'Нет доступа к камере. Разрешите в настройках.');
+            }
+            return;
           }
-          return;
+          _permChecked = true;
         }
 
         _cachedCams ??= await availableCameras();
@@ -73,7 +76,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
         final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
         final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
 
-        final nextCtrl = CameraController(cam, ResolutionPreset.medium, enableAudio: false);
+        final nextCtrl = CameraController(cam, ResolutionPreset.low, enableAudio: false);
         await nextCtrl.initialize();
 
         if (!mounted || currentEpoch != _epoch) {
@@ -133,16 +136,18 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       );
     }
 
-    return Stack(fit: StackFit.expand, children: [
-      FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: c.value.previewSize?.height ?? 720,
-          height: c.value.previewSize?.width ?? 1280,
-          child: CameraPreview(c),
+    return RepaintBoundary(
+      child: Stack(fit: StackFit.expand, children: [
+        FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: c.value.previewSize?.height ?? 480,
+            height: c.value.previewSize?.width ?? 640,
+            child: CameraPreview(c),
+          ),
         ),
-      ),
-      if (widget.filterTint != null) Container(color: widget.filterTint!.withOpacity(0.28)),
-    ]);
+        if (widget.filterTint != null) Container(color: widget.filterTint!.withOpacity(0.28)),
+      ]),
+    );
   }
 }
