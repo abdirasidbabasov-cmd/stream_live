@@ -12,50 +12,41 @@ class LiveCameraView extends StatefulWidget {
 }
 
 class _LiveCameraViewState extends State<LiveCameraView> {
+  static List<CameraDescription>? _cachedCams;
+  static bool _permGranted = false;
   CameraController? _ctrl;
-  bool _isSwitching = false;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 300), _initCam);
+    _initCam();
   }
 
   @override
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.lensIndex != widget.lensIndex) _initCam();
+    if (oldWidget.lensIndex != widget.lensIndex) _switchLens();
+  }
+
+  CameraDescription _pickCam(List<CameraDescription> cams) {
+    final dir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+    return cams.firstWhere((c) => c.lensDirection == dir, orElse: () => cams.first);
   }
 
   Future<void> _initCam() async {
-    if (_isSwitching) return;
-    _isSwitching = true;
-
-    final old = _ctrl;
-    if (mounted) {
-      setState(() => _ctrl = null);
-    } else {
-      _ctrl = null;
-    }
-    await old?.dispose();
-
-    final st = await [Permission.camera, Permission.microphone].request();
-    if (!st[Permission.camera]!.isGranted) {
-      _isSwitching = false;
-      return;
-    }
-
-    final cams = await availableCameras();
-    if (cams.isEmpty) {
-      _isSwitching = false;
-      return;
-    }
-
-    final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-    final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
-
-    final ctrl = CameraController(cam, ResolutionPreset.medium, enableAudio: true);
+    if (_busy) return;
+    _busy = true;
     try {
+      if (!_permGranted) {
+        final st = await [Permission.camera, Permission.microphone].request();
+        _permGranted = st[Permission.camera]?.isGranted == true;
+        if (!_permGranted) return;
+      }
+      _cachedCams ??= await availableCameras();
+      if (_cachedCams!.isEmpty) return;
+
+      final ctrl = CameraController(_pickCam(_cachedCams!), ResolutionPreset.low, enableAudio: true);
       await ctrl.initialize();
       if (!mounted) {
         await ctrl.dispose();
@@ -63,9 +54,31 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       }
       setState(() => _ctrl = ctrl);
     } catch (_) {
-      await ctrl.dispose();
     } finally {
-      _isSwitching = false;
+      _busy = false;
+    }
+  }
+
+  Future<void> _switchLens() async {
+    final c = _ctrl;
+    final cams = _cachedCams;
+    if (c == null || cams == null || cams.length < 2 || _busy) {
+      await _initCam();
+      return;
+    }
+    _busy = true;
+    try {
+      await c.setDescription(_pickCam(cams));
+      if (mounted) setState(() {});
+    } catch (_) {
+      final old = _ctrl;
+      if (mounted) setState(() => _ctrl = null);
+      await old?.dispose();
+      _busy = false;
+      await _initCam();
+      return;
+    } finally {
+      _busy = false;
     }
   }
 
@@ -80,7 +93,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   @override
   Widget build(BuildContext context) {
     final c = _ctrl;
-    if (c == null || !c.value.isInitialized || _isSwitching) {
+    if (c == null || !c.value.isInitialized) {
       return Container(
         color: const Color(0xFF141416),
         child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
@@ -90,8 +103,8 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       FittedBox(
         fit: BoxFit.cover,
         child: SizedBox(
-          width: c.value.previewSize?.height ?? 720,
-          height: c.value.previewSize?.width ?? 1280,
+          width: c.value.previewSize?.height ?? 480,
+          height: c.value.previewSize?.width ?? 640,
           child: CameraPreview(c),
         ),
       ),
