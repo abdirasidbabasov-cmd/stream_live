@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'cloud_service.dart';
 import 'live_camera_view.dart';
 
 class LiveBattleScreen extends StatefulWidget {
@@ -21,13 +23,33 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   final List<Map<String, dynamic>> _hearts = [];
   final _msgCtrl = TextEditingController();
   final _rnd = Random();
+  StreamSubscription? _chatSub;
 
   final List<Map<String, dynamic>> _chat = [
     {'user': 'shodiyorabsadikovs', 'text': 'privet krasavitsa', 'join': false, 'c': const Color(0xFF455A64)},
     {'user': 'Нурик 65', 'text': '😍❤️', 'join': false, 'c': const Color(0xFF6D4C41)},
-    {'user': 'shodiyorabsadikovs', 'text': 'atkuda vi', 'join': false, 'c': const Color(0xFF455A64)},
     {'user': 'Руслан', 'text': 'теперь с нами', 'join': true, 'c': const Color(0xFF1B5E20)},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _chatSub = CloudService.liveChatStream().listen((cloudMsgs) {
+      if (cloudMsgs.isNotEmpty && mounted) {
+        setState(() {
+          _chat.clear();
+          _chat.addAll(cloudMsgs);
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _chatSub?.cancel();
+    _msgCtrl.dispose();
+    super.dispose();
+  }
 
   void _spawnHeart() {
     final id = DateTime.now().microsecondsSinceEpoch + _rnd.nextInt(999);
@@ -54,6 +76,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
       _activeGiftBanner = 'A.B отправил(-а) $name (+$gained)';
       _chat.add({'user': 'A.B', 'text': 'отправил(-а) Подарок «$name»', 'join': true, 'c': const Color(0xFFD4AF37)});
     });
+    CloudService.sendLiveMessage('A.B', 'отправил(-а) Подарок «$name» (+$gained)', isGift: true);
     for (int i = 0; i < 4; i++) {
       Future.delayed(Duration(milliseconds: i * 120), _spawnHeart);
     }
@@ -61,7 +84,6 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
       if (mounted) setState(() => _activeGiftBanner = null);
     });
   }
-
   void _openGifts() {
     final gifts = [
       {'name': 'Роза 🌹', 'cost': 50, 'pts': 100},
@@ -99,6 +121,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
       ),
     );
   }
+
   Widget _pill(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
@@ -194,20 +217,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
               child: Row(children: [
-                Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { setState(() => _chat.add({'user': 'A.B', 'text': txt.trim(), 'join': false, 'c': const Color(0xFF111111)})); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
+                Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { final msg = txt.trim(); setState(() => _chat.add({'user': 'A.B', 'text': msg, 'join': false, 'c': const Color(0xFF111111)})); CloudService.sendLiveMessage('A.B', msg); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
                 const SizedBox(width: 6),
                 GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.black54, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
                 const SizedBox(width: 6),
-                GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Text('🌹', style: TextStyle(fontSize: 18)))),
-                const SizedBox(width: 6),
-                GestureDetector(onTap: _openGifts, child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFFFE2C55), child: Icon(Icons.card_giftcard, color: Colors.white, size: 19))),
-                const SizedBox(width: 6),
-                const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Icon(Icons.reply, color: Colors.white, size: 19)),
-              ]),
-            ),
-          ])),
-        ]),
-      ),
-    );
-  }
-}
