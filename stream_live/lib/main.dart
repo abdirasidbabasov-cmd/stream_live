@@ -113,7 +113,8 @@ class _MainShellState extends State<MainShell> {
        if (_bal >= 500) {
          setState(() {
            _bal -= 500;
-           _harem.add(u);
+           _harem.add({'name': 'Участник #$u', 'role': 'В гареме'});
+
          });
        } else {
          ScaffoldMessenger.of(context).showSnackBar(
