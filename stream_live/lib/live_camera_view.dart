@@ -46,48 +46,53 @@ class _LiveCameraViewState extends State<LiveCameraView> {
     }
 
     _cameraLock = _cameraLock.then((_) async {
-      try {
-        await oldCtrl?.dispose();
-      } catch (_) {}
+      if (oldCtrl != null) {
+        try {
+          await oldCtrl.dispose();
+        } catch (_) {}
+        await Future.delayed(const Duration(milliseconds: 220));
+      }
 
       if (!mounted || currentEpoch != _epoch) return;
 
-      try {
-        if (!_permChecked) {
-          final camStatus = await Permission.camera.request();
-          if (!camStatus.isGranted) {
-            if (mounted && currentEpoch == _epoch) {
-              setState(() => _errorText = 'Нет доступа к камере. Разрешите в настройках.');
-            }
+      if (!_permChecked) {
+        final camStatus = await Permission.camera.request();
+        if (!camStatus.isGranted) {
+          if (mounted && currentEpoch == _epoch) {
+            setState(() => _errorText = 'Нет доступа к камере');
+          }
+          return;
+        }
+        _permChecked = true;
+      }
+
+      _cachedCams ??= await availableCameras();
+      final cams = _cachedCams!;
+      if (cams.isEmpty) return;
+
+      final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+      final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
+
+      for (int attempt = 0; attempt < 2; attempt++) {
+        if (!mounted || currentEpoch != _epoch) return;
+        final nextCtrl = CameraController(cam, ResolutionPreset.low, enableAudio: false);
+        try {
+          await nextCtrl.initialize();
+          if (!mounted || currentEpoch != _epoch) {
+            await nextCtrl.dispose();
             return;
           }
-          _permChecked = true;
-        }
-
-        _cachedCams ??= await availableCameras();
-        final cams = _cachedCams!;
-        if (cams.isEmpty) {
-          if (mounted && currentEpoch == _epoch) {
-            setState(() => _errorText = 'Камеры не найдены на устройстве');
+          setState(() => _ctrl = nextCtrl);
+          return;
+        } catch (e) {
+          try {
+            await nextCtrl.dispose();
+          } catch (_) {}
+          if (attempt == 0) {
+            await Future.delayed(const Duration(milliseconds: 350));
+          } else if (mounted && currentEpoch == _epoch) {
+            setState(() => _errorText = 'Камера занята: $e');
           }
-          return;
-        }
-
-        final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-        final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
-
-        final nextCtrl = CameraController(cam, ResolutionPreset.low, enableAudio: false);
-        await nextCtrl.initialize();
-
-        if (!mounted || currentEpoch != _epoch) {
-          await nextCtrl.dispose();
-          return;
-        }
-
-        setState(() => _ctrl = nextCtrl);
-      } catch (e) {
-        if (mounted && currentEpoch == _epoch) {
-          setState(() => _errorText = 'Ошибка камеры: $e');
         }
       }
     });
@@ -99,9 +104,12 @@ class _LiveCameraViewState extends State<LiveCameraView> {
     final oldCtrl = _ctrl;
     _ctrl = null;
     _cameraLock = _cameraLock.then((_) async {
-      try {
-        await oldCtrl?.dispose();
-      } catch (_) {}
+      if (oldCtrl != null) {
+        try {
+          await oldCtrl.dispose();
+        } catch (_) {}
+        await Future.delayed(const Duration(milliseconds: 220));
+      }
     });
     super.dispose();
   }
