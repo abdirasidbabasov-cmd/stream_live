@@ -221,3 +221,16 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
                 const SizedBox(width: 6),
                 GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: CircleAvatar(radius: 18, backgroundColor: _isPkBattle ? Colors.amber : Colors.black54, child: Icon(Icons.flash_on, color: _isPkBattle ? Colors.black : Colors.white, size: 19))),
                 const SizedBox(width: 6),
+GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Text('🌹', style: TextStyle(fontSize: 18)))),
+const SizedBox(width: 6),
+GestureDetector(onTap: _openGifts, child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFFFE2C55), child: Icon(Icons.card_giftcard, color: Colors.white, size: 19))),
+const SizedBox(width: 6),
+const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Icon(Icons.reply, color: Colors.white, size: 19)),
+]),
+),
+])),
+]),
+),
+);
+}
+}

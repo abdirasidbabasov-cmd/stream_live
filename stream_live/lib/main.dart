@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'cloud_service.dart';
 import 'create_screen.dart';
-import 'friends_tab.dart';
+import 'friends.dart';
 import 'home_tab.dart';
-import 'inbox_tab.dart';
+import 'inbox.dart';
 import 'live_battle_screen.dart';
 import 'profile.dart';
 
@@ -160,5 +160,4 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
-}
 }
