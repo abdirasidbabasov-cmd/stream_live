@@ -106,10 +106,22 @@ class _MainShellState extends State<MainShell> {
 
     final pages = [
       HomeTab(extraPosts: _posts),
-      FriendsTab(
-        harem: _harem,
-        onAddHarem: (u) => setState(() => _harem.add(u)),
-      ),
+   FriendsTab(
+     bal: _bal,
+     users: _harem,
+     onBuy: (u) {
+       if (_bal >= 500) {
+         setState(() {
+           _bal -= 500;
+           _harem.add(u);
+         });
+       } else {
+         ScaffoldMessenger.of(context).showSnackBar(
+           const SnackBar(content: Text('Недостаточно ₸! Пополните баланс в Профиле.')),
+         );
+       }
+     },
+   ),
       const SizedBox.shrink(),
       const InboxTab(),
       ProfileTab(
