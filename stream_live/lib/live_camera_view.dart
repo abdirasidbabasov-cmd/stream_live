@@ -2,6 +2,70 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+class SharedCamera {
+  static CameraController? ctrl;
+  static List<CameraDescription>? cams;
+  static int currentLens = 1; // 1 = передняя, 0 = задняя
+  static bool isInitializing = false;
+  static String? error;
+  static final List<VoidCallback> _listeners = [];
+
+  static void addListener(VoidCallback cb) => _listeners.add(cb);
+  static void removeListener(VoidCallback cb) => _listeners.remove(cb);
+  static void _notify() {
+    for (final cb in List<VoidCallback>.from(_listeners)) {
+      cb();
+    }
+  }
+
+  static Future<void> ensureStarted(int lens) async {
+    if (isInitializing) return;
+    if (ctrl != null && ctrl!.value.isInitialized && currentLens == lens) {
+      return;
+    }
+
+    isInitializing = true;
+    error = null;
+    currentLens = lens;
+    _notify();
+
+    try {
+      final st = await Permission.camera.request();
+      if (!st.isGranted) {
+        error = 'Нет доступа к камере';
+        isInitializing = false;
+        _notify();
+        return;
+      }
+
+      cams ??= await availableCameras();
+      if (cams!.isEmpty) {
+        error = 'Камера не найдена';
+        isInitializing = false;
+        _notify();
+        return;
+      }
+
+      final old = ctrl;
+      ctrl = null;
+      _notify();
+      await old?.dispose();
+
+      final targetDir = lens == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+      final cam = cams!.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams!.first);
+
+      final next = CameraController(cam, ResolutionPreset.low, enableAudio: false);
+      await next.initialize();
+      ctrl = next;
+    } catch (e) {
+      error = 'Ошибка: $e';
+    } finally {
+      isInitializing = false;
+      _notify();
+    }
+  }
+}
+
 class LiveCameraView extends StatefulWidget {
   final int lensIndex;
   final Color? filterTint;
@@ -12,132 +76,52 @@ class LiveCameraView extends StatefulWidget {
 }
 
 class _LiveCameraViewState extends State<LiveCameraView> {
-  static Future<void> _cameraLock = Future.value();
-  static List<CameraDescription>? _cachedCams;
-  static bool _permChecked = false;
-  CameraController? _ctrl;
-  String? _errorText;
-  int _epoch = 0;
+  void _onCamChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
     super.initState();
-    _restartCamera();
+    SharedCamera.addListener(_onCamChanged);
+    SharedCamera.ensureStarted(widget.lensIndex);
   }
 
   @override
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.lensIndex != widget.lensIndex) {
-      _restartCamera();
+      SharedCamera.ensureStarted(widget.lensIndex);
     }
-  }
-
-  void _restartCamera() {
-    final currentEpoch = ++_epoch;
-    final oldCtrl = _ctrl;
-    if (mounted) {
-      setState(() {
-        _ctrl = null;
-        _errorText = null;
-      });
-    } else {
-      _ctrl = null;
-    }
-
-    _cameraLock = _cameraLock.then((_) async {
-      if (oldCtrl != null) {
-        try {
-          await oldCtrl.dispose();
-        } catch (_) {}
-        await Future.delayed(const Duration(milliseconds: 220));
-      }
-
-      if (!mounted || currentEpoch != _epoch) return;
-
-      if (!_permChecked) {
-        final camStatus = await Permission.camera.request();
-        if (!camStatus.isGranted) {
-          if (mounted && currentEpoch == _epoch) {
-            setState(() => _errorText = 'Нет доступа к камере');
-          }
-          return;
-        }
-        _permChecked = true;
-      }
-
-      _cachedCams ??= await availableCameras();
-      final cams = _cachedCams!;
-      if (cams.isEmpty) return;
-
-      final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-      final cam = cams.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams.first);
-
-      for (int attempt = 0; attempt < 2; attempt++) {
-        if (!mounted || currentEpoch != _epoch) return;
-        final nextCtrl = CameraController(cam, ResolutionPreset.low, enableAudio: false);
-        try {
-          await nextCtrl.initialize();
-          if (!mounted || currentEpoch != _epoch) {
-            await nextCtrl.dispose();
-            return;
-          }
-          setState(() => _ctrl = nextCtrl);
-          return;
-        } catch (e) {
-          try {
-            await nextCtrl.dispose();
-          } catch (_) {}
-          if (attempt == 0) {
-            await Future.delayed(const Duration(milliseconds: 350));
-          } else if (mounted && currentEpoch == _epoch) {
-            setState(() => _errorText = 'Камера занята: $e');
-          }
-        }
-      }
-    });
   }
 
   @override
   void dispose() {
-    _epoch++;
-    final oldCtrl = _ctrl;
-    _ctrl = null;
-    _cameraLock = _cameraLock.then((_) async {
-      if (oldCtrl != null) {
-        try {
-          await oldCtrl.dispose();
-        } catch (_) {}
-        await Future.delayed(const Duration(milliseconds: 220));
-      }
-    });
+    SharedCamera.removeListener(_onCamChanged);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = _ctrl;
-    if (_errorText != null) {
+    final c = SharedCamera.ctrl;
+    if (SharedCamera.error != null) {
       return Container(
         color: const Color(0xFF141416),
-        padding: const EdgeInsets.all(20),
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.videocam_off, color: Colors.white54, size: 42),
+            Text(SharedCamera.error!, style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 10),
-            Text(_errorText!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 13)),
-            const SizedBox(height: 12),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFE2C55)),
-              onPressed: _restartCamera,
-              child: const Text('Включить камеру', style: TextStyle(color: Colors.white)),
+              onPressed: () => SharedCamera.ensureStarted(widget.lensIndex),
+              child: const Text('Повторить', style: TextStyle(color: Colors.white)),
             ),
           ]),
         ),
       );
     }
 
-    if (c == null || !c.value.isInitialized) {
+    if (c == null || !c.value.isInitialized || SharedCamera.isInitializing) {
       return Container(
         color: const Color(0xFF141416),
         child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
