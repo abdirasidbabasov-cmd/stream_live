@@ -5,8 +5,9 @@ import 'package:permission_handler/permission_handler.dart';
 class SharedCamera {
   static CameraController? ctrl;
   static List<CameraDescription>? cams;
+  static bool permGranted = false;
   static int currentLens = 1; // 1 = передняя, 0 = задняя
-  static bool isInitializing = false;
+  static bool isSwitching = false;
   static String? error;
   static final List<VoidCallback> _listeners = [];
 
@@ -18,49 +19,60 @@ class SharedCamera {
     }
   }
 
+  static CameraDescription _pickCam(int lens) {
+    final dir = lens == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+    return cams!.firstWhere((c) => c.lensDirection == dir, orElse: () => cams!.first);
+  }
+
   static Future<void> ensureStarted(int lens) async {
-    if (isInitializing) return;
+    if (isSwitching) return;
     if (ctrl != null && ctrl!.value.isInitialized && currentLens == lens) {
       return;
     }
 
-    isInitializing = true;
+    isSwitching = true;
     error = null;
     currentLens = lens;
-    _notify();
 
     try {
-      final st = await Permission.camera.request();
-      if (!st.isGranted) {
-        error = 'Нет доступа к камере';
-        isInitializing = false;
-        _notify();
-        return;
+      if (!permGranted) {
+        final st = await Permission.camera.request();
+        permGranted = st.isGranted;
+        if (!permGranted) {
+          error = 'Нет доступа к камере';
+          return;
+        }
       }
 
       cams ??= await availableCameras();
       if (cams!.isEmpty) {
         error = 'Камера не найдена';
-        isInitializing = false;
-        _notify();
         return;
       }
 
+      final targetCam = _pickCam(lens);
+
+      // 1. Мгновенное переключение без закрытия сессии камеры
+      if (ctrl != null && ctrl!.value.isInitialized) {
+        try {
+          await ctrl!.setDescription(targetCam);
+          return;
+        } catch (_) {}
+      }
+
+      // 2. Первый запуск или запасной путь
+      _notify();
       final old = ctrl;
       ctrl = null;
-      _notify();
       await old?.dispose();
 
-      final targetDir = lens == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-      final cam = cams!.firstWhere((c) => c.lensDirection == targetDir, orElse: () => cams!.first);
-
-      final next = CameraController(cam, ResolutionPreset.low, enableAudio: false);
+      final next = CameraController(targetCam, ResolutionPreset.low, enableAudio: false);
       await next.initialize();
       ctrl = next;
     } catch (e) {
       error = 'Ошибка: $e';
     } finally {
-      isInitializing = false;
+      isSwitching = false;
       _notify();
     }
   }
@@ -121,7 +133,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       );
     }
 
-    if (c == null || !c.value.isInitialized || SharedCamera.isInitializing) {
+    if (c == null || !c.value.isInitialized) {
       return Container(
         color: const Color(0xFF141416),
         child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
