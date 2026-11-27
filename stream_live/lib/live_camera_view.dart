@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -33,6 +34,7 @@ class SharedCamera {
     isSwitching = true;
     error = null;
     currentLens = lens;
+    _notify(); // Сразу включаем плавное размытие поверх экрана
 
     try {
       if (!permGranted) {
@@ -52,7 +54,6 @@ class SharedCamera {
 
       final targetCam = _pickCam(lens);
 
-      // 1. Мгновенное переключение без закрытия сессии камеры
       if (ctrl != null && ctrl!.value.isInitialized) {
         try {
           await ctrl!.setDescription(targetCam);
@@ -60,10 +61,9 @@ class SharedCamera {
         } catch (_) {}
       }
 
-      // 2. Первый запуск или запасной путь
-      _notify();
       final old = ctrl;
       ctrl = null;
+      _notify();
       await old?.dispose();
 
       final next = CameraController(targetCam, ResolutionPreset.low, enableAudio: false);
@@ -73,7 +73,7 @@ class SharedCamera {
       error = 'Ошибка: $e';
     } finally {
       isSwitching = false;
-      _notify();
+      _notify(); // Плавно убираем размытие, показывая новую камеру
     }
   }
 }
@@ -116,6 +116,8 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   @override
   Widget build(BuildContext context) {
     final c = SharedCamera.ctrl;
+    final switching = SharedCamera.isSwitching;
+
     if (SharedCamera.error != null) {
       return Container(
         color: const Color(0xFF141416),
@@ -133,24 +135,45 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       );
     }
 
-    if (c == null || !c.value.isInitialized) {
-      return Container(
-        color: const Color(0xFF141416),
-        child: const Center(child: CircularProgressIndicator(color: Color(0xFFFE2C55))),
-      );
-    }
-
     return RepaintBoundary(
       child: Stack(fit: StackFit.expand, children: [
-        FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: c.value.previewSize?.height ?? 480,
-            height: c.value.previewSize?.width ?? 640,
-            child: CameraPreview(c),
+        if (c != null && c.value.isInitialized)
+          FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: c.value.previewSize?.height ?? 480,
+              height: c.value.previewSize?.width ?? 640,
+              child: CameraPreview(c),
+            ),
+          )
+        else
+          Container(color: const Color(0xFF141416)),
+        if (widget.filterTint != null)
+          Container(color: widget.filterTint!.withOpacity(0.28)),
+        // Плавная шторка размытия во время переключения сенсора
+        IgnorePointer(
+          child: AnimatedOpacity(
+            opacity: (switching || c == null || !c.value.isInitialized) ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 220),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+              child: Container(
+                color: Colors.black.withOpacity(0.35),
+                child: Center(
+                  child: AnimatedRotation(
+                    turns: switching ? 0.5 : 0.0,
+                    duration: const Duration(milliseconds: 350),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                      child: const Icon(Icons.flip_camera_ios_outlined, color: Colors.white, size: 32),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
-        if (widget.filterTint != null) Container(color: widget.filterTint!.withOpacity(0.28)),
       ]),
     );
   }
