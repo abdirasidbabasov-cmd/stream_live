@@ -132,6 +132,25 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  Widget _navBtn(int idx, IconData icon, String label) {
+    final active = _tab == idx;
+    return GestureDetector(
+      onTap: () => setState(() => _tab = idx),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, color: active ? const Color(0xFF00F0FF) : Colors.white54, size: 22),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.white : Colors.white54,
+            fontSize: 10,
+            fontWeight: active ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLive) {
@@ -174,42 +193,40 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
+      backgroundColor: const Color(0xFF0B0C10),
+      extendBody: true,
       body: pages[_tab],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _tab,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: _tab == 0 ? Colors.black : Colors.white,
-        selectedItemColor: _tab == 0 ? Colors.white : Colors.black,
-        unselectedItemColor: Colors.grey,
-        selectedFontSize: 10,
-        unselectedFontSize: 10,
-        onTap: (i) {
-          if (i == 2) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => CreateScreen(onPublish: _onPublish)),
-            );
-          } else {
-            setState(() => _tab = i);
-          }
-        },
-        items: [
-          const BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: "Главная"),
-          const BottomNavigationBarItem(icon: Icon(Icons.people_alt_outlined), label: "Друзья"),
-          BottomNavigationBarItem(
-            icon: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: _tab == 0 ? Colors.white : Colors.black,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(Icons.add, color: _tab == 0 ? Colors.black : Colors.white, size: 20),
-            ),
-            label: "",
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          decoration: BoxDecoration(
+            color: const Color(0xFF141620).withOpacity(0.96),
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: Colors.white12),
+            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 18)],
           ),
-          const BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: "Входящие"),
-          const BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Профиль"),
-        ],
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _navBtn(0, Icons.home_rounded, "Лента"),
+              _navBtn(1, Icons.people_alt_outlined, "Люди"),
+              GestureDetector(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => CreateScreen(onPublish: _onPublish)),
+                ),
+                child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                  SlNeonLogo(size: 42),
+                  SizedBox(height: 2),
+                  Text("Эфир", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+              _navBtn(3, Icons.chat_bubble_outline_rounded, "Чаты"),
+              _navBtn(4, Icons.person_outline_rounded, "Кабинет"),
+            ],
+          ),
+        ),
       ),
     );
   }
