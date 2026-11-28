@@ -317,7 +317,7 @@ padding: const EdgeInsets.all(8),
 decoration: BoxDecoration(
 color: p['color'],
 borderRadius: BorderRadius.circular(16),
-border: Border.all(color: borderColor: bc.withOpacity(0.65), width: 1.2),
+border: Border.all(color: bc.withOpacity(0.65), width: 1.2),
 ),
 child: Stack(children: [
 Center(
