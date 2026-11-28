@@ -11,7 +11,6 @@ class CloudService {
 
   static SupabaseClient get db => Supabase.instance.client;
 
-  // Загрузить посты из облака
   static Future<List<Map<String, dynamic>>> fetchPosts() async {
     try {
       final rows = await db.from('posts').select().order('created_at', ascending: false);
@@ -27,7 +26,6 @@ class CloudService {
     }
   }
 
-  // Опубликовать новый пост в облако (увидят все телефоны)
   static Future<void> publishPost(String author, String desc, int colorHex) async {
     try {
       await db.from('posts').insert({
@@ -39,7 +37,6 @@ class CloudService {
     } catch (_) {}
   }
 
-  // Живой поток сообщений и подарков в прямом эфире (Realtime)
   static Stream<List<Map<String, dynamic>>> liveChatStream() {
     return db
         .from('live_messages')
@@ -53,7 +50,6 @@ class CloudService {
             }).toList());
   }
 
-  // Отправить сообщение или подарок в облачный чат эфира
   static Future<void> sendLiveMessage(String sender, String text, {bool isGift = false}) async {
     try {
       await db.from('live_messages').insert({
@@ -63,5 +59,32 @@ class CloudService {
         'is_gift': isGift,
       });
     } catch (_) {}
+  }
+
+  static Future<void> startStreamRecord(String hostName, String title, String roomName) async {
+    try {
+      await db.from('active_streams').delete().eq('host_name', hostName);
+      await db.from('active_streams').insert({
+        'host_name': hostName,
+        'title': title,
+        'room_name': roomName,
+        'is_live': true,
+      });
+    } catch (_) {}
+  }
+
+  static Future<void> stopStreamRecord(String hostName) async {
+    try {
+      await db.from('active_streams').delete().eq('host_name', hostName);
+    } catch (_) {}
+  }
+
+  static Future<List<Map<String, dynamic>>> fetchActiveStreams() async {
+    try {
+      final rows = await db.from('active_streams').select().eq('is_live', true).order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return [];
+    }
   }
 }

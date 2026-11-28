@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_screen.dart';
 import 'post_widgets.dart';
 
 class ProfileTab extends StatefulWidget {
@@ -6,8 +7,9 @@ class ProfileTab extends StatefulWidget {
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> harem;
   final VoidCallback onAddBal;
+  final VoidCallback? onLogout;
 
-  const ProfileTab({super.key, required this.bal, required this.posts, required this.harem, required this.onAddBal});
+  const ProfileTab({super.key, required this.bal, required this.posts, required this.harem, required this.onAddBal, this.onLogout});
 
   @override
   State<ProfileTab> createState() => _ProfileTabState();
@@ -52,6 +54,10 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final tabs = [Icons.grid_on, Icons.lock_outline, Icons.repeat, Icons.bookmark_border, Icons.favorite_border];
+    final initials = UserSession.displayName.length >= 2
+        ? UserSession.displayName.substring(0, 2).toUpperCase()
+        : UserSession.displayName.toUpperCase();
+
     return Scaffold(
       backgroundColor: Colors.white,
       endDrawer: Drawer(
@@ -66,10 +72,19 @@ class _ProfileTabState extends State<ProfileTab> {
           const ListTile(dense: true, leading: Icon(Icons.cloud_download_outlined), title: Text('Видео офлайн'), trailing: Icon(Icons.chevron_right)),
           const ListTile(dense: true, leading: Icon(Icons.qr_code_2), title: Text('Ваш QR-код'), trailing: Icon(Icons.chevron_right)),
           const Divider(height: 1),
-          const Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 4), child: Text('Инструменты для творчества и бизнеса', style: TextStyle(fontSize: 12, color: Colors.grey))),
+          const Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 4), child: Text('Аккаунт', style: TextStyle(fontSize: 12, color: Colors.grey))),
           const ListTile(dense: true, leading: Icon(Icons.person_search_outlined), title: Text('Studio'), trailing: Icon(Icons.chevron_right)),
-          const ListTile(dense: true, leading: Icon(Icons.local_fire_department_outlined), title: Text('Продвижение'), trailing: Icon(Icons.chevron_right)),
           const ListTile(dense: true, leading: Icon(Icons.settings_outlined), title: Text('Настройки и конфиденциальность'), trailing: Icon(Icons.chevron_right)),
+          if (widget.onLogout != null)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.logout, color: Color(0xFFFE2C55)),
+              title: const Text('Выйти из аккаунта', style: TextStyle(color: Color(0xFFFE2C55), fontWeight: FontWeight.bold)),
+              onTap: () {
+                Navigator.pop(context);
+                widget.onLogout!();
+              },
+            ),
         ])),
       ),
       appBar: AppBar(
@@ -83,8 +98,8 @@ class _ProfileTabState extends State<ProfileTab> {
       body: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Text('A.B', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)), Icon(Icons.arrow_drop_down)]),
-            const Text('@a.babashov', style: TextStyle(fontSize: 13, color: Colors.black54)),
+            Row(children: [Text(UserSession.displayName, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)), const Icon(Icons.arrow_drop_down)]),
+            Text(UserSession.username, style: const TextStyle(fontSize: 13, color: Colors.black54)),
             const SizedBox(height: 12),
             Row(children: [_stat('161', 'Подписки'), const SizedBox(width: 20), _stat('264', 'Подписчика'), const SizedBox(width: 20), _stat('599', 'Лайки')]),
           ])),
@@ -94,7 +109,7 @@ class _ProfileTabState extends State<ProfileTab> {
               child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)]), child: Text(_note, style: const TextStyle(fontSize: 11))),
             ),
             const SizedBox(height: 4),
-            const CircleAvatar(radius: 36, backgroundColor: Color(0xFF111111), child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 22))),
+            CircleAvatar(radius: 36, backgroundColor: const Color(0xFF111111), child: Text(initials, style: const TextStyle(color: Color(0xFFD4AF37), fontWeight: FontWeight.bold, fontSize: 22))),
           ]),
         ])),
         const SizedBox(height: 12),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'live_viewer_screen.dart';
 import 'post_widgets.dart';
 
 class HomeTab extends StatefulWidget {
@@ -12,23 +13,6 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   int _topTab = 1;
   bool _watchingOthersLive = false;
-
-  final List<Map<String, dynamic>> _otherLives = [
-    {
-      'streamer': 'LOGOVO_CLUB',
-      'title': 'Ночной турнир по CS 1.6 🔥',
-      'viewers': '1 420',
-      'color': const Color(0xFF3E2723),
-      'msgs': ['@arman: За кого болеем?', '@diana_star: Топ стрим! ❤️', '@ruslan_01: Го катку!'],
-    },
-    {
-      'streamer': '@alina_kz',
-      'title': 'Общаемся, задавайте вопросы 💬',
-      'viewers': '865',
-      'color': const Color(0xFF4A148C),
-      'msgs': ['@madina_vip: Привет красавица ✨', '@user99: Передай привет Алматы!'],
-    },
-  ];
 
   final List<Map<String, dynamic>> _recFeed = [
     {
@@ -71,52 +55,27 @@ class _HomeTabState extends State<HomeTab> {
     ),
   );
 
-  Widget _buildOtherLivesView() {
-    final msgCtrl = TextEditingController();
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: PageView.builder(
-        scrollDirection: Axis.vertical,
-        itemCount: _otherLives.length,
-        itemBuilder: (_, i) {
-          final st = _otherLives[i];
-          return Container(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [st['color'], Colors.black])),
-            padding: const EdgeInsets.fromLTRB(16, 44, 16, 16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                CircleAvatar(radius: 18, backgroundColor: Colors.pinkAccent, child: Text((st['streamer'] as String).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                const SizedBox(width: 8),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(st['streamer'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
-                  Text(st['title'], style: const TextStyle(color: Colors.white70, fontSize: 11), overflow: TextOverflow.ellipsis),
-                ])),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(12)),
-                  child: Row(children: [const Icon(Icons.visibility, color: Colors.white, size: 13), const SizedBox(width: 4), Text(st['viewers'], style: const TextStyle(color: Colors.white, fontSize: 11))]),
-                ),
-                IconButton(icon: const Icon(Icons.close, color: Colors.white), onPressed: () => setState(() => _watchingOthersLive = false)),
-              ]),
-              const Spacer(),
-              ...(st['msgs'] as List<String>).map((m) => Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(m, style: const TextStyle(color: Colors.white, fontSize: 13)))),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: msgCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white54), isDense: true))),
-                IconButton(icon: const Icon(Icons.send, color: Color(0xFFFE2C55)), onPressed: () { if (msgCtrl.text.isNotEmpty) setState(() => (st['msgs'] as List<String>).add('@a.babashov: ${msgCtrl.text}')); }),
-              ]),
-            ]),
-          );
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (_watchingOthersLive) return _buildOtherLivesView();
+    if (_watchingOthersLive) {
+      return LiveViewerScreen(onClose: () => setState(() => _watchingOthersLive = false));
+    }
+
     final allFeed = [
-      ...widget.extraPosts.where((p) => p['pin'] != true).map((p) => {'author': p['author'], 'desc': p['desc'], 'headline': p['desc'], 'schedule': '', 'likes': p['views'] ?? '10', 'liked': false, 'comments': '3', 'saves': '1', 'shares': '0', 'live': false, 'color': p['color'], 'commentList': p['commentList']}),
+      ...widget.extraPosts.where((p) => p['pin'] != true).map((p) => {
+        'author': p['author'],
+        'desc': p['desc'],
+        'headline': p['desc'],
+        'schedule': '',
+        'likes': p['views'] ?? '10',
+        'liked': false,
+        'comments': '3',
+        'saves': '1',
+        'shares': '0',
+        'live': false,
+        'color': p['color'],
+        'commentList': p['commentList'],
+      }),
       ..._recFeed,
     ];
 
@@ -172,6 +131,7 @@ class _HomeTabState extends State<HomeTab> {
             GestureDetector(onTap: () => setState(() => _topTab = 0), child: Text('Подписки', style: TextStyle(color: _topTab == 0 ? Colors.white : Colors.white60, fontSize: 16, fontWeight: FontWeight.bold))),
             const SizedBox(width: 16),
             GestureDetector(onTap: () => setState(() => _topTab = 1), child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Рекомендации', style: TextStyle(color: _topTab == 1 ? Colors.white : Colors.white60, fontSize: 16, fontWeight: FontWeight.bold)),
               if (_topTab == 1) Container(margin: const EdgeInsets.only(top: 3), height: 2.5, width: 26, color: Colors.white),
             ])),
             const Spacer(),

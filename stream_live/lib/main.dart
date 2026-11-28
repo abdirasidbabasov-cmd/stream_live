@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'auth_screen.dart';
 import 'cloud_service.dart';
 import 'create_screen.dart';
 import 'friends.dart';
@@ -9,26 +10,89 @@ import 'profile.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await CloudService.init();
+  await UserSession.load();
+  try {
+    await CloudService.init().timeout(const Duration(seconds: 3));
+  } catch (_) {}
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
   @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  bool _showSplash = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted) setState(() => _showSplash = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    Widget screen;
+    if (_showSplash) {
+      screen = const _SplashScreen();
+    } else if (!UserSession.isLoggedIn) {
+      screen = AuthScreen(onSuccess: () => setState(() {}));
+    } else {
+      screen = MainShell(
+        onLogout: () async {
+          await UserSession.logout();
+          setState(() {});
+        },
+      );
+    }
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'AB Live',
       theme: ThemeData(primaryColor: const Color(0xFFFE2C55), useMaterial3: true),
-      home: const MainShell(),
+      home: screen,
+    );
+  }
+}
+
+class _SplashScreen extends StatelessWidget {
+  const _SplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0E0E10),
+      body: Center(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              color: const Color(0xFF141416),
+              shape: BoxShape.circle,
+              border: Border.all(color: const Color(0xFFD4AF37), width: 3),
+              boxShadow: [BoxShadow(color: const Color(0xFFD4AF37).withOpacity(0.3), blurRadius: 24)],
+            ),
+            child: const Center(
+              child: Text('AB', style: TextStyle(color: Color(0xFFD4AF37), fontSize: 36, fontWeight: FontWeight.w900)),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('AB Live', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        ]),
+      ),
     );
   }
 }
 
 class MainShell extends StatefulWidget {
-  const MainShell({super.key});
+  final VoidCallback onLogout;
+  const MainShell({super.key, required this.onLogout});
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -71,11 +135,11 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _onPublish(String title, bool isPost) {
-    final cleanTitle = title.isEmpty ? 'Эфир A.B' : title;
+    final cleanTitle = title.isEmpty ? 'Эфир ${UserSession.displayName}' : title;
     if (isPost) {
       setState(() {
         _posts.insert(0, {
-          'author': '@a.babashov',
+          'author': UserSession.username,
           'desc': cleanTitle,
           'views': '1',
           'pin': false,
@@ -83,13 +147,12 @@ class _MainShellState extends State<MainShell> {
         });
         _tab = 4;
       });
-      CloudService.publishPost('@a.babashov', cleanTitle, 0xFF004D40);
+      CloudService.publishPost(UserSession.username, cleanTitle, 0xFF004D40);
     } else {
       setState(() {
         _liveTitle = cleanTitle;
         _isLive = true;
       });
-      CloudService.sendLiveMessage('A.B', 'начал(-а) прямой эфир: $cleanTitle', isGift: true);
     }
   }
 
@@ -98,6 +161,7 @@ class _MainShellState extends State<MainShell> {
     if (_isLive) {
       return LiveBattleScreen(
         title: _liveTitle,
+        hostName: UserSession.username,
         bal: _bal,
         onSpend: (cost) => setState(() => _bal -= cost),
         onClose: () => setState(() => _isLive = false),
@@ -106,23 +170,22 @@ class _MainShellState extends State<MainShell> {
 
     final pages = [
       HomeTab(extraPosts: _posts),
-   FriendsTab(
-     bal: _bal,
-     users: _harem,
-     onBuy: (u) {
-       if (_bal >= 500) {
-         setState(() {
-           _bal -= 500;
-           _harem.add({'name': 'Участник #$u', 'role': 'В гареме'});
-
-         });
-       } else {
-         ScaffoldMessenger.of(context).showSnackBar(
-           const SnackBar(content: Text('Недостаточно ₸! Пополните баланс в Профиле.')),
-         );
-       }
-     },
-   ),
+      FriendsTab(
+        bal: _bal,
+        users: _harem,
+        onBuy: (u) {
+          if (_bal >= 500) {
+            setState(() {
+              _bal -= 500;
+              _harem.add({'name': 'Участник #$u', 'role': 'В гареме'});
+            });
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Недостаточно ₸! Пополните баланс в Профиле.')),
+            );
+          }
+        },
+      ),
       const SizedBox.shrink(),
       const InboxTab(),
       ProfileTab(
@@ -130,6 +193,7 @@ class _MainShellState extends State<MainShell> {
         posts: _posts,
         harem: _harem,
         onAddBal: _addBal,
+        onLogout: widget.onLogout,
       ),
     ];
 
