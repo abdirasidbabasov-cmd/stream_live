@@ -63,7 +63,6 @@ class _ProfileTabState extends State<ProfileTab> {
         color: const Color(0xFF151722),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: accent.withOpacity(0.35), width: 1),
-        boxShadow: [BoxShadow(color: accent.withOpacity(0.12), blurRadius: 12)],
       ),
       child: Column(children: [
         Text(n, style: TextStyle(color: accent, fontSize: 20, fontWeight: FontWeight.w900)),
@@ -75,7 +74,13 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [Icons.grid_on_rounded, Icons.lock_outline_rounded, Icons.repeat_rounded, Icons.bookmark_border_rounded, Icons.favorite_border_rounded];
+    final tabs = [
+      Icons.grid_on_rounded,
+      Icons.lock_outline_rounded,
+      Icons.repeat_rounded,
+      Icons.bookmark_border_rounded,
+      Icons.favorite_border_rounded,
+    ];
     final initials = UserSession.displayName.length >= 2
         ? UserSession.displayName.substring(0, 2).toUpperCase()
         : UserSession.displayName.toUpperCase();
@@ -123,7 +128,6 @@ class _ProfileTabState extends State<ProfileTab> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(children: [
-            // Неоновая верхняя панель с заголовком Stream Live
             Container(
               margin: const EdgeInsets.fromLTRB(10, 6, 10, 14),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -131,10 +135,6 @@ class _ProfileTabState extends State<ProfileTab> {
                 color: const Color(0xFF12141D),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.35)),
-                boxShadow: [
-                  BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.12), blurRadius: 14, offset: const Offset(-4, 2)),
-                  BoxShadow(color: const Color(0xFFFF2466).withOpacity(0.12), blurRadius: 14, offset: const Offset(4, 2)),
-                ],
               ),
               child: Row(children: [
                 IconButton(
@@ -142,15 +142,7 @@ class _ProfileTabState extends State<ProfileTab> {
                   onPressed: () => _edit('Описание', _bio, (v) => _bio = v),
                 ),
                 const Spacer(),
-                ShaderMask(
-                  shaderCallback: (bounds) => const LinearGradient(
-                    colors: [Color(0xFF00F0FF), Color(0xFFFF2466)],
-                  ).createShader(bounds),
-                  child: const Text(
-                    'Stream Live',
-                    style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.8),
-                  ),
-                ),
+                const Text('Stream Live', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.person_add_outlined, color: Colors.white, size: 21),
@@ -164,53 +156,43 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
               ]),
             ),
-            // Центральный аватар в двойном неоновом кольце + статус-облачко справа
-            Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-                    boxShadow: [
-                      BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.35), blurRadius: 20, offset: const Offset(-5, 0)),
-                      BoxShadow(color: const Color(0xFFFF2466).withOpacity(0.35), blurRadius: 20, offset: const Offset(5, 0)),
-                    ],
-                  ),
-                  child: CircleAvatar(
-                    radius: 44,
-                    backgroundColor: const Color(0xFF101218),
-                    child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28)),
-                  ),
+            Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
                 ),
-                Positioned(
-                  right: -115,
-                  bottom: 6,
-                  child: GestureDetector(
-                    onTap: () => _edit('Статус', _note, (v) {
-                      if (v.isNotEmpty) _note = v;
-                    }),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF181A24),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Text(_note, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+                child: CircleAvatar(
+                  radius: 44,
+                  backgroundColor: const Color(0xFF101218),
+                  child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28)),
+                ),
+              ),
+              Positioned(
+                right: -115,
+                bottom: 6,
+                child: GestureDetector(
+                  onTap: () => _edit('Статус', _note, (v) {
+                    if (v.isNotEmpty) _note = v;
+                  }),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF181A24),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: Colors.white24),
                     ),
+                    child: Text(_note, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ]),
             const SizedBox(height: 10),
             Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
             const SizedBox(height: 2),
             Text(UserSession.username, style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 14),
-            // 3 неоновые карточки статистики
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Row(children: [
@@ -222,38 +204,36 @@ class _ProfileTabState extends State<ProfileTab> {
               ]),
             ),
             const SizedBox(height: 12),
-            // Капсула "+ Добавить описание"
             GestureDetector(
               onTap: () => _edit('Описание', _bio, (v) => _bio = v),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFF151722),
-borderRadius: BorderRadius.circular(20),
-border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45)),
-),
-child: Text(
-_bio.isEmpty ? '+ Добавить описание' : bio,
-style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
-),
-),
-),
-const SizedBox(height: 10),
-// Кнопки Studio (Баланс) и Гарем
-Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-GestureDetector(
-onTap: widget.onAddBal,
-child: Container(
-padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-decoration: BoxDecoration(
-color: const Color(0xFF151722),
-borderRadius: BorderRadius.circular(14),
-border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4)),
-),
-child: Row(children: [
-const Icon(Icons.favorite, color: Color(0xFFFF2466), size: 16),
-const SizedBox(width: 6),
-Text('Studio (${widget.bal} ₸)', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45)),
+                ),
+                child: Text(
+                  _bio.isEmpty ? '+ Добавить описание' : _bio,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              GestureDetector(
+                onTap: widget.onAddBal,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF151722),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4)),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.favorite, color: Color(0xFFFF2466), size: 16),
+                    const SizedBox(width: 6),
+                    Text('Studio (${widget.bal} ₸)', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
 ]),
 ),
 ),
@@ -262,7 +242,7 @@ GestureDetector(
 onTap: () => showModalBottomSheet(
 context: context,
 backgroundColor: const Color(0xFF161821),
-builder: () => Padding(
+builder: (_) => Padding(
 padding: const EdgeInsets.all(20),
 child: Text(
 widget.harem.isEmpty ? 'Пока пусто' : 'В гареме: ${widget.harem.map((e) => e['name']).join(', ')}',
@@ -286,7 +266,6 @@ Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Colors
 ),
 ]),
 const SizedBox(height: 14),
-// Ряд иконок-вкладок
 Row(
 children: List.generate(
 tabs.length,
@@ -307,7 +286,6 @@ child: Icon(tabs[i], size: 20, color: subTab == i ? Colors.white : Colors.white3
 ),
 ),
 const SizedBox(height: 12),
-// Скруглённые неоновые карточки постов (3 в ряд, как на макете)
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
 child: GridView.builder(
@@ -322,7 +300,7 @@ mainAxisSpacing: 8,
 ),
 itemBuilder: (, i) {
 final p = widget.posts[i];
-final borderColor = i == 0 ? const Color(0xFFFF7043) : (i == 1 ? const Color(0xFF00F0FF) : const Color(0xFFE040FB));
+final bc = i == 0 ? const Color(0xFFFF7043) : (i == 1 ? const Color(0xFF00F0FF) : const Color(0xFFE040FB));
 return GestureDetector(
 onTap: () => Navigator.push(
 context,
@@ -339,8 +317,7 @@ padding: const EdgeInsets.all(8),
 decoration: BoxDecoration(
 color: p['color'],
 borderRadius: BorderRadius.circular(16),
-border: Border.all(color: borderColor.withOpacity(0.65), width: 1.2),
-boxShadow: [BoxShadow(color: borderColor.withOpacity(0.18), blurRadius: 10)],
+border: Border.all(color: borderColor: bc.withOpacity(0.65), width: 1.2),
 ),
 child: Stack(children: [
 Center(
