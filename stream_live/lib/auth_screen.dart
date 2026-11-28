@@ -104,7 +104,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text('AB Live', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
+              const Text('Stream Live', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
               const SizedBox(height: 4),
               Text(
                 _isRegister ? 'Создайте свой аккаунт автора' : 'Добро пожаловать в эфир',

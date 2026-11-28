@@ -53,7 +53,7 @@ class _MyAppState extends State<MyApp> {
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'AB Live',
+      title: 'Stream Live',
       theme: ThemeData(primaryColor: const Color(0xFFFE2C55), useMaterial3: true),
       home: screen,
     );
@@ -83,7 +83,7 @@ class _SplashScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text('AB Live', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          const Text('Stream Live', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
         ]),
       ),
     );
@@ -109,7 +109,7 @@ class _MainShellState extends State<MainShell> {
   ];
 
   final List<Map<String, dynamic>> _posts = [
-    {'author': '@a.babashov', 'desc': 'Первый эфир в AB Live 🔥', 'views': '1.2K', 'pin': true, 'color': const Color(0xFF3E2723)},
+    {'author': '@a.babashov', 'desc': 'Первый эфир в Stream Live 🔥', 'views': '1.2K', 'pin': true, 'color': const Color(0xFF3E2723)},
     {'author': '@a.babashov', 'desc': 'Ночной Алматы ✨', 'views': '845', 'pin': false, 'color': const Color(0xFF1A237E)},
     {'author': '@a.babashov', 'desc': 'Новый рекорд в PK-батле 🏆', 'views': '2.4K', 'pin': false, 'color': const Color(0xFF4A148C)},
   ];
