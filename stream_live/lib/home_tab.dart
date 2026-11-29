@@ -1,3 +1,4 @@
+import "local_video_player.dart";
 import 'package:flutter/material.dart';
 import 'live_viewer_screen.dart';
 import 'post_widgets.dart';
@@ -89,9 +90,8 @@ class _HomeTabState extends State<HomeTab> {
             final v = allFeed[i];
             final cCount = '${(v['commentList'] as List?)?.length ?? v['comments']}';
             return Container(
-              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [v['color'], Colors.black])),
-              padding: const EdgeInsets.fromLTRB(16, 90, 12, 16),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [v['color'], Colors.black])), child: Stack(fit: StackFit.expand, children: [ if (v['videoPath'] != null) LocalVideoPlayer(path: v['videoPath']),
+              Padding(padding: const EdgeInsets.fromLTRB(16, 90, 12, 16), child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Center(child: Text(v['headline'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
                   const SizedBox(height: 95),
@@ -116,8 +116,8 @@ class _HomeTabState extends State<HomeTab> {
                   _sideBtn(Icons.bookmark, v['saves']),
                   _sideBtn(Icons.reply, v['shares']),
                 ]),
-              ]),
-            );
+              ]),),
+            ]),);
           },
         ),
         SafeArea(child: Padding(

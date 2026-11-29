@@ -111,7 +111,7 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _onPublish(String title, bool isPost) {
+  void _onPublish(String title, bool isPost, {String? videoPath}) {
     final cleanTitle = title.isEmpty ? "Эфир ${UserSession.displayName}" : title;
     if (isPost) {
       setState(() {
@@ -120,7 +120,7 @@ class _MainShellState extends State<MainShell> {
           "desc": cleanTitle,
           "views": "1",
           "pin": false,
-          "color": const Color(0xFF004D40),
+          "color": const Color(0xFF004D40), "videoPath": videoPath,
         });
         _tab = 4;
       });
