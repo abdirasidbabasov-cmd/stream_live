@@ -1,3 +1,5 @@
+import "package:image_picker/image_picker.dart";
+import "auth_screen.dart";
 import "harem_screen.dart";
 import 'package:flutter/material.dart';
 import 'auth_screen.dart';
@@ -101,6 +103,56 @@ class _ProfileTabState extends State<ProfileTab> {
         Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
         const SizedBox(height: 2),
         Text(UserSession.username, style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF00F0FF),
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              onPressed: () async {
+                final file = await ImagePicker().pickVideo(source: ImageSource.gallery);
+                if (file == null || !context.mounted) return;
+                final descCtrl = TextEditingController();
+                showDialog(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    backgroundColor: const Color(0xFF161821),
+                    title: const Text("Описание видео", style: TextStyle(color: Colors.white)),
+                    content: TextField(controller: descCtrl, autofocus: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(hintText: "О чём это видео?", hintStyle: TextStyle(color: Colors.white38))),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("Отмена", style: TextStyle(color: Colors.white54))),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF2466)),
+                        onPressed: () {
+                          setState(() {
+                            widget.posts.insert(0, {
+                              "author": UserSession.username,
+                              "desc": descCtrl.text.trim().isEmpty ? "Новое видео 🎬" : descCtrl.text.trim(),
+                              "views": "1",
+                              "pin": false,
+                              "color": const Color(0xFF004D40),
+                              "videoPath": file.path,
+                            });
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: const Text("Опубликовать", style: TextStyle(color: Colors.white)),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              icon: const Icon(Icons.video_call_rounded, size: 22),
+              label: const Text("+ Добавить видео с телефона", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+            ),
+          ),
+        ),
         const SizedBox(height: 14),
         Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(children: [
           _statCard('161', 'Подписки', const Color(0xFF00F0FF)),
