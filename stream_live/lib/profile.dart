@@ -160,7 +160,7 @@ Row(mainAxisAlignment: MainAxisAlignment.center, children: [
 GestureDetector(onTap: widget.onAddBal, child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4))), child: Row(children: [const Icon(Icons.favorite, color: Color(0xFFFF2466), size: 16), const SizedBox(width: 6), Text('Studio (${widget.bal} ₸)', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold))]))),
 const SizedBox(width: 10),
 GestureDetector(
-onTap: () => Navigator.push(context, MaterialPageRoute(builder: () => HaremScreen(harem: widget.harem, onChanged: () => setState(() {})))),
+onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HaremScreen(harem: widget.harem, onChanged: () => setState(() {})))),
 child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))), child: Row(children: [const Icon(Icons.bar_chart_rounded, color: Color(0xFF00F0FF), size: 16), const SizedBox(width: 6), Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold))])),
 ),
 ]),
@@ -179,18 +179,18 @@ label: const Text('+ Добавить видео с телефона', style: Te
 ),
 ),
 const SizedBox(height: 14),
-Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(onTap: () => setState(() => _subTab = i), child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: subTab == i ? 2 : 0.5))), child: Icon(tabs[i], size: 20, color: subTab == i ? Colors.white : Colors.white38)))))),
+Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(onTap: () => setState(() => _subTab = i), child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: _subTab == i ? 2 : 0.5))), child: Icon(tabs[i], size: 20, color: _subTab == i ? Colors.white : Colors.white38)))))),
 const SizedBox(height: 12),
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
 child: GridView.builder(
 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: widget.posts.length,
 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 0.76, crossAxisSpacing: 8, mainAxisSpacing: 8),
-itemBuilder: (, i) {
+itemBuilder: (_, i) {
 final p = widget.posts[i];
 final bc = i == 0 ? const Color(0xFFFF7043) : (i == 1 ? const Color(0xFF00F0FF) : const Color(0xFFE040FB));
 return GestureDetector(
-onTap: () => Navigator.push(context, MaterialPageRoute(builder: () => FullScreenPostView(post: p, onPinToggle: () => setState(() => p['pin'] = !(p['pin'] == true)), onDelete: () => setState(() => widget.posts.removeAt(i))))),
+onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FullScreenPostView(post: p, onPinToggle: () => setState(() => p['pin'] = !(p['pin'] == true)), onDelete: () => setState(() => widget.posts.removeAt(i))))),
 child: Container(
 padding: const EdgeInsets.all(8),
 decoration: BoxDecoration(color: p['color'], borderRadius: BorderRadius.circular(16), border: Border.all(color: bc.withOpacity(0.65), width: 1.2)),
