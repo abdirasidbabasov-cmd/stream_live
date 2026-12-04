@@ -153,7 +153,7 @@ _statCard('599', 'Лайки', const Color(0xFFFF2466)),
 const SizedBox(height: 12),
 GestureDetector(
 onTap: () => _edit('Описание', _bio, (v) => _bio = v),
-child: Container(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45))), child: Text(_bio.isEmpty ? '+ Добавить описание' : bio, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600))),
+child: Container(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45))), child: Text(_bio.isEmpty ? '+ Добавить описание' : _bio, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600))),
 ),
 const SizedBox(height: 10),
 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
