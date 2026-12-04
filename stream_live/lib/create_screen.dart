@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'live_camera_view.dart';
 
 class CreateScreen extends StatefulWidget {
-  final Function(String title, bool isPost, {String? videoPath}) onPublish;
+  final Function(String title, bool isPost) onPublish;
   const CreateScreen({super.key, required this.onPublish});
 
   @override
@@ -41,10 +41,7 @@ class _CreateScreenState extends State<CreateScreen> {
                       const Spacer(),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF2466),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(12)),
                         child: const Text('ПРЯМОЙ ЭФИР', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
                       ),
                       const Spacer(),
