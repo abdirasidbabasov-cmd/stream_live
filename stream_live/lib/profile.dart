@@ -157,15 +157,8 @@ child: Container(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8
 ),
 const SizedBox(height: 10),
 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-GestureDetector(onTap: widget.onAddBal, child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4))), child: Row(children: [const Icon(Icons.favorite, color: Color(0xFFFF2466), size: 16), const SizedBox(width: 6), Text('Studio (${widget.bal} ₸)', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold))]))),
-const SizedBox(width: 10),
-GestureDetector(
-onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => HaremScreen(harem: widget.harem, onChanged: () => setState(() {})))),
-child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))), child: Row(children: [const Icon(Icons.bar_chart_rounded, color: Color(0xFF00F0FF), size: 16), const SizedBox(width: 6), Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold))])),
-),
-]),
-const SizedBox(height: 10),
-Padding(
+GestureDetector(onTap: widget.onAddBal, child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4))), child:
+        Padding(
 padding: const EdgeInsets.symmetric(horizontal: 18),
 child: SizedBox(
 width: double.infinity,
