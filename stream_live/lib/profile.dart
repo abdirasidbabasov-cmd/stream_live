@@ -94,7 +94,7 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [Icons.grid_on_rounded, Icons.lock_outline_rounded, Icons.repeat_rounded, Icons.bookmark_border_rounded, Icons.favorite_border_rounded];
+    final tabs = [Icons.grid_on_rounded, Icons.lock_outline_rounded];
     final initials = UserSession.displayName.length >= 2 ? UserSession.displayName.substring(0, 2).toUpperCase() : UserSession.displayName.toUpperCase();
 
     return Scaffold(
