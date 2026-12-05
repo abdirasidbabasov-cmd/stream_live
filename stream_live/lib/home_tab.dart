@@ -208,9 +208,9 @@ class _HomeTabState extends State<HomeTab> {
 border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.6)),
 ),
 child: TextField(
-controller: searchCtrl,
+controller: _searchCtrl,
 autofocus: true,
-onChanged: () => setState(() {}),
+onChanged: (val) => setState(() {}),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 decoration: const InputDecoration(
 hintText: 'Поиск видео и людей...',
