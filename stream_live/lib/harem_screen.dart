@@ -11,10 +11,22 @@ class HaremScreen extends StatefulWidget {
 }
 
 class _HaremScreenState extends State<HaremScreen> {
-  final _roles = ['Главная 👑', 'Фаворит 💎', 'VIP-гость 🔥', 'Муза ✨'];
+  final _roles = ['Главная 👑', 'Фаворит 💎', 'VIP 🔥', 'Муза ✨'];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.harem.length <= 1) {
+      widget.harem.addAll([
+        {'name': '@madina_almaty', 'role': 'Фаворит 💎', 'age': '21', 'city': 'Алматы'},
+        {'name': '@aigerim_vip', 'role': 'Муза ✨', 'age': '23', 'city': 'Астана'},
+      ]);
+    }
+  }
 
   void _addMemberDialog() {
     final nameCtrl = TextEditingController();
+    final cityCtrl = TextEditingController(text: 'Алматы');
     String selectedRole = _roles.first;
     showDialog(
       context: context,
@@ -22,7 +34,7 @@ class _HaremScreenState extends State<HaremScreen> {
         builder: (ctx, setDlg) => AlertDialog(
           backgroundColor: const Color(0xFF141620),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF00F0FF), width: 0.7)),
-          title: const Text('Добавить в Гарем', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          title: const Text('Новая анкета в Гарем', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(
               controller: nameCtrl,
@@ -30,6 +42,18 @@ class _HaremScreenState extends State<HaremScreen> {
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 hintText: 'Никнейм (@username)',
+                hintStyle: const TextStyle(color: Colors.white38),
+                filled: true,
+                fillColor: const Color(0xFF1C1F2E),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: cityCtrl,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Город',
                 hintStyle: const TextStyle(color: Colors.white38),
                 filled: true,
                 fillColor: const Color(0xFF1C1F2E),
@@ -65,7 +89,12 @@ class _HaremScreenState extends State<HaremScreen> {
                 if (nick.isNotEmpty) {
                   if (!nick.startsWith('@')) nick = '@$nick';
                   setState(() {
-                    widget.harem.add({'name': nick, 'role': selectedRole});
+                    widget.harem.add({
+                      'name': nick,
+                      'role': selectedRole,
+                      'age': '22',
+                      'city': cityCtrl.text.trim().isEmpty ? 'Алматы' : cityCtrl.text.trim(),
+                    });
                   });
                   widget.onChanged();
                 }
@@ -79,18 +108,21 @@ class _HaremScreenState extends State<HaremScreen> {
     );
   }
 
-  void _changeRole(Map<String, dynamic> member) {
+  void _openProfileCard(Map<String, dynamic> member) {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141620),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Статус для ${member['name']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 12),
+            Text('${member['name']} • ${member['city'] ?? 'Алматы'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+            const SizedBox(height: 4),
+            Text('Текущий статус: ${member['role']}', style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13)),
+            const SizedBox(height: 14),
             ..._roles.map((r) => ListTile(
+              dense: true,
               title: Text(r, style: const TextStyle(color: Colors.white)),
               trailing: member['role'] == r ? const Icon(Icons.check_circle, color: Color(0xFF00F0FF)) : null,
               onTap: () {
@@ -100,8 +132,9 @@ class _HaremScreenState extends State<HaremScreen> {
               },
             )),
             ListTile(
+              dense: true,
               leading: const Icon(Icons.delete_outline, color: Color(0xFFFF2466)),
-              title: const Text('Исключить из Гарема', style: TextStyle(color: Color(0xFFFF2466), fontWeight: FontWeight.bold)),
+              title: const Text('Удалить анкету из Гарема', style: TextStyle(color: Color(0xFFFF2466), fontWeight: FontWeight.bold)),
               onTap: () {
                 setState(() => widget.harem.remove(member));
                 widget.onChanged();
@@ -116,6 +149,12 @@ class _HaremScreenState extends State<HaremScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final gradients = [
+      [const Color(0xFF2B103A), const Color(0xFF12141E)],
+      [const Color(0xFF0D2B38), const Color(0xFF12141E)],
+      [const Color(0xFF2E1A12), const Color(0xFF12141E)],
+    ];
+
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C10),
       appBar: AppBar(
@@ -136,83 +175,95 @@ class _HaremScreenState extends State<HaremScreen> {
         ]),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 10),
+            padding: const EdgeInsets.only(right: 8),
             child: TextButton.icon(
               onPressed: _addMemberDialog,
               icon: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF00F0FF), size: 19),
-              label: const Text('Добавить', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold)),
+              label: const Text('+ Анкета', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold)),
             ),
           ),
         ],
       ),
-      body: widget.harem.isEmpty
-          ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.favorite_border_rounded, color: Color(0xFFFF2466), size: 54),
-                const SizedBox(height: 12),
-                const Text('В вашем Гареме пока пусто', style: TextStyle(color: Colors.white70, fontSize: 16, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 14),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF2466)),
-                  onPressed: _addMemberDialog,
-                  child: const Text('+ Пригласить первого участника', style: TextStyle(color: Colors.white)),
-                ),
-              ]),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(14),
-              itemCount: widget.harem.length,
-              itemBuilder: (_, i) {
-                final m = widget.harem[i];
-                final name = (m['name'] ?? '@user').toString();
-                final initials = name.replaceAll('@', '').padRight(2, 'U').substring(0, 2).toUpperCase();
-                final isTop = i == 0;
-                return GestureDetector(
-                  onTap: () => _changeRole(m),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF141622),
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isTop ? const Color(0xFFFF2466).withOpacity(0.65) : const Color(0xFF00F0FF).withOpacity(0.3),
-                        width: 1.2,
-                      ),
+      body: GridView.builder(
+        padding: const EdgeInsets.all(10),
+        itemCount: widget.harem.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          childAspectRatio: 0.68,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+        ),
+        itemBuilder: (_, i) {
+          final m = widget.harem[i];
+          final name = (m['name'] ?? '@user').toString();
+          final initials = name.replaceAll('@', '').padRight(2, 'U').substring(0, 2).toUpperCase();
+          final isTop = i == 0;
+          final borderCol = isTop ? const Color(0xFFFF2466) : const Color(0xFF00F0FF);
+          final grad = gradients[i % gradients.length];
+
+          return GestureDetector(
+            onTap: () => _openProfileCard(m),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: grad),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: borderCol.withOpacity(0.55), width: 1.2),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(color: Color(0xFF00E676), shape: BoxShape.circle),
                     ),
-                    child: Row(children: [
-                      Container(
-                        padding: const EdgeInsets.all(2.5),
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-                        ),
-                        child: CircleAvatar(
-                          radius: 24,
-                          backgroundColor: const Color(0xFF0E1017),
-                          child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: isTop ? const Color(0xFFFF2466).withOpacity(0.2) : const Color(0xFF00F0FF).withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              (m['role'] ?? 'Участник').toString(),
-                              style: TextStyle(color: isTop ? const Color(0xFFFF5277) : const Color(0xFF00F0FF), fontSize: 12, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ]),
-                      ),
-const Icon(Icons.tune_rounded, color: Colors.white38, size: 20),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(2.5),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
+                    ),
+                    child: CircleAvatar(
+                      radius: 24,
+                      backgroundColor: const Color(0xFF0E1017),
+
+child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+),
+),
+Column(children: [
+Text(
+name,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11.5),
+),
+const SizedBox(height: 2),
+Text(
+'${m['city'] ?? 'Алматы'}, ${m['age'] ?? '22'}',
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(color: Colors.white54, fontSize: 10),
+),
 ]),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+decoration: BoxDecoration(
+color: isTop ? const Color(0xFFFF2466).withOpacity(0.25) : const Color(0xFF00F0FF).withOpacity(0.18),
+borderRadius: BorderRadius.circular(8),
+),
+child: Text(
+(m['role'] ?? 'VIP 🔥').toString(),
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: TextStyle(color: isTop ? const Color(0xFFFF5277) : const Color(0xFF00F0FF), fontSize: 9.5, fontWeight: FontWeight.bold),
+),
+),
+],
+),
 ),
 );
 },
