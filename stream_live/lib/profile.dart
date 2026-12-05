@@ -94,7 +94,7 @@ class _ProfileTabState extends State<ProfileTab> {
 
   @override
   Widget build(BuildContext context) {
-    final tabs = [Icons.grid_on_rounded, Icons.lock_outline_rounded];
+    final tabs = [Icons.grid_on_rounded, Icons.lock_outline_rounded, Icons.favorite_rounded];
     final initials = UserSession.displayName.length >= 2 ? UserSession.displayName.substring(0, 2).toUpperCase() : UserSession.displayName.toUpperCase();
 
     return Scaffold(
@@ -179,7 +179,19 @@ label: const Text('+ Добавить видео с телефона', style: Te
 ),
 ),
 const SizedBox(height: 14),
-Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(onTap: () => setState(() => _subTab = i), child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: _subTab == i ? 2 : 0.5))), child: Icon(tabs[i], size: 20, color: _subTab == i ? Colors.white : Colors.white38)))))),
+Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(onTap: () {
+                    if (i == 2) {
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => HaremScreen(harem: widget.harem, onChanged: () => setState(() {}))));
+                    } else {
+                      setState(() => _subTab = i);
+                    }
+                  }, child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: _subTab == i ? 2 : 0.5))), child: i == 2
+                        ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            const Icon(Icons.favorite_rounded, size: 18, color: Color(0xFFFF2466)),
+                            const SizedBox(width: 4),
+                            Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Color(0xFFFF5277), fontSize: 12, fontWeight: FontWeight.bold)),
+                          ])
+                        : Icon(tabs[i], size: 20, color: _subTab == i ? Colors.white : Colors.white38)))))),
 const SizedBox(height: 12),
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
