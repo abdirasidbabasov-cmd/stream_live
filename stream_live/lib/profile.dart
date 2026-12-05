@@ -103,7 +103,7 @@ class _ProfileTabState extends State<ProfileTab> {
         backgroundColor: const Color(0xFF12141C),
         child: SafeArea(child: ListView(children: [
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text('Stream Live • Меню', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 14))),
-          ListTile(leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.amber), title: const Text('Баланс кошелька', style: TextStyle(color: Colors.white)), trailing: Text('${widget.bal} ₸ >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)), onTap: () { Navigator.pop(context); widget.onAddBal(); }),
+          ListTile(leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.amber), title: const Text('Баланс кошелька (Studio)', style: TextStyle(color: Colors.white)), trailing: Text('${widget.bal} ₸ >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)), onTap: () { Navigator.pop(context); widget.onAddBal(); }),
           ListTile(leading: const Icon(Icons.edit_outlined, color: Colors.white70), title: const Text('Редактировать описание', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(context); _edit('Описание', _bio, (v) => _bio = v); }),
           const Divider(color: Colors.white12),
           if (widget.onLogout != null)
@@ -115,87 +115,97 @@ class _ProfileTabState extends State<ProfileTab> {
           margin: const EdgeInsets.fromLTRB(10, 6, 10, 14),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           decoration: BoxDecoration(color: const Color(0xFF12141D), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.35))),
-child: Row(children: [
-IconButton(icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 21), onPressed: () => _edit('Описание', _bio, (v) => _bio = v)),
-const Spacer(),
-const Text('Stream Live', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
-const Spacer(),
-IconButton(icon: const Icon(Icons.person_add_outlined, color: Colors.white, size: 21), onPressed: widget.onAddBal),
-Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 23), onPressed: () => Scaffold.of(ctx).openEndDrawer())),
-]),
-),
-Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-Container(
-padding: const EdgeInsets.all(4),
-decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)])),
-child: CircleAvatar(radius: 44, backgroundColor: const Color(0xFF101218), child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28))),
-),
-Positioned(
-right: -115, bottom: 6,
-child: GestureDetector(
-onTap: () => _edit('Статус', _note, (v) { if (v.isNotEmpty) _note = v; }),
-child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: const Color(0xFF181A24), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white24)), child: Text(_note, style: const TextStyle(color: Colors.white70, fontSize: 11.5))),
-),
-),
-]),
-const SizedBox(height: 10),
-Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-const SizedBox(height: 2),
-Text(UserSession.username, style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13, fontWeight: FontWeight.w600)),
-const SizedBox(height: 14),
-Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(children: [
-_statCard('161', 'Подписки', const Color(0xFF00F0FF)),
-const SizedBox(width: 10),
-_statCard('264', 'Подписчика', const Color(0xFFFF5277)),
-const SizedBox(width: 10),
-_statCard('599', 'Лайки', const Color(0xFFFF2466)),
-])),
-const SizedBox(height: 12),
-GestureDetector(
-onTap: () => _edit('Описание', _bio, (v) => _bio = v),
-child: Container(padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45))), child: Text(_bio.isEmpty ? '+ Добавить описание' : _bio, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600))),
-),
-const SizedBox(height: 10),
-Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-GestureDetector(onTap: widget.onAddBal, child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.4))), child:
+          child: Row(children: [
+            IconButton(icon: const Icon(Icons.edit_outlined, color: Colors.white, size: 21), onPressed: () => _edit('Описание', _bio, (v) => _bio = v)),
+            const Spacer(),
+            const Text('Stream Live', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+            const Spacer(),
+            IconButton(icon: const Icon(Icons.person_add_outlined, color: Colors.white, size: 21), onPressed: widget.onAddBal),
+            Builder(builder: (ctx) => IconButton(icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 23), onPressed: () => Scaffold.of(ctx).openEndDrawer())),
+          ]),
+        ),
+        Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)])),
+            child: CircleAvatar(radius: 44, backgroundColor: const Color(0xFF101218), child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28))),
+          ),
+          Positioned(
+            right: -115, bottom: 6,
+            child: GestureDetector(
+              onTap: () => _edit('Статус', _note, (v) { if (v.isNotEmpty) _note = v; }),
+              child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: const Color(0xFF181A24), borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white24)), child: Text(_note, style: const TextStyle(color: Colors.white70, fontSize: 11.5))),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 2),
+        Text(UserSession.username, style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 14),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Row(children: [
+          _statCard('161', 'Подписки', const Color(0xFF00F0FF)),
+          const SizedBox(width: 10),
+          _statCard('264', 'Подписчика', const Color(0xFFFF5277)),
+          const SizedBox(width: 10),
+          _statCard('599', 'Лайки', const Color(0xFFFF2466)),
+        ])),
+        const SizedBox(height: 12),
+        GestureDetector(
+          onTap: () => _edit('Описание', _bio, (v) => _bio = v),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+            decoration: BoxDecoration(color: const Color(0xFF151722), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFFF2466).withOpacity(0.45))),
+            child: Text(_bio.isEmpty ? '+ Добавить описание' : _bio, style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ),
+        ),
+        const SizedBox(height: 12),
         Padding(
-padding: const EdgeInsets.symmetric(horizontal: 18),
-child: SizedBox(
-width: double.infinity,
-height: 44,
-child: ElevatedButton.icon(
-style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-onPressed: _pickAndAddVideo,
-icon: const Icon(Icons.video_call_rounded, size: 22),
-label: const Text('+ Добавить видео с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          child: SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              onPressed: _pickAndAddVideo,
+              icon: const Icon(Icons.video_call_rounded, size: 22),
+              label: const Text('+ Добавить видео с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(
+          onTap: () {
+            if (i == 2) {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => HaremScreen(harem: widget.harem, onChanged: () => setState(() {}))));
+            } else {
+
+setState(() => _subTab = i);
+}
+},
+child: Container(
+padding: const EdgeInsets.symmetric(vertical: 10),
+decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: subTab == i ? 2 : 0.5))),
+child: i == 2
+? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+const Icon(Icons.favorite_rounded, size: 18, color: Color(0xFFFF2466)),
+const SizedBox(width: 4),
+Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Color(0xFFFF5277), fontSize: 12, fontWeight: FontWeight.bold)),
+])
+: Icon(tabs[i], size: 20, color: subTab == i ? Colors.white : Colors.white38),
 ),
-),
-),
-const SizedBox(height: 14),
-Row(children: List.generate(tabs.length, (i) => Expanded(child: InkWell(onTap: () {
-                    if (i == 2) {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => HaremScreen(harem: widget.harem, onChanged: () => setState(() {}))));
-                    } else {
-                      setState(() => _subTab = i);
-                    }
-                  }, child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _subTab == i ? const Color(0xFF00F0FF) : Colors.white12, width: _subTab == i ? 2 : 0.5))), child: i == 2
-                        ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            const Icon(Icons.favorite_rounded, size: 18, color: Color(0xFFFF2466)),
-                            const SizedBox(width: 4),
-                            Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Color(0xFFFF5277), fontSize: 12, fontWeight: FontWeight.bold)),
-                          ])
-                        : Icon(tabs[i], size: 20, color: _subTab == i ? Colors.white : Colors.white38)))))),
+)))),
 const SizedBox(height: 12),
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
 child: GridView.builder(
 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: widget.posts.length,
 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 0.76, crossAxisSpacing: 8, mainAxisSpacing: 8),
-itemBuilder: (_, i) {
+itemBuilder: (, i) {
 final p = widget.posts[i];
 final bc = i == 0 ? const Color(0xFFFF7043) : (i == 1 ? const Color(0xFF00F0FF) : const Color(0xFFE040FB));
 return GestureDetector(
-onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FullScreenPostView(post: p, onPinToggle: () => setState(() => p['pin'] = !(p['pin'] == true)), onDelete: () => setState(() => widget.posts.removeAt(i))))),
+onTap: () => Navigator.push(context, MaterialPageRoute(builder: () => FullScreenPostView(post: p, onPinToggle: () => setState(() => p['pin'] = !(p['pin'] == true)), onDelete: () => setState(() => widget.posts.removeAt(i))))),
 child: Container(
 padding: const EdgeInsets.all(8),
 decoration: BoxDecoration(color: p['color'], borderRadius: BorderRadius.circular(16), border: Border.all(color: bc.withOpacity(0.65), width: 1.2)),
