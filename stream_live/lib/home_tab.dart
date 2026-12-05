@@ -103,135 +103,135 @@ class _HomeTabState extends State<HomeTab> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0B0C10),
-      body: Stack(children: [
-        if (allFeed.isEmpty)
-          const Center(
-            child: Text('Видео по вашему запросу не найдены', style: TextStyle(color: Colors.white54, fontSize: 15)),
-          )
-        else
-          PageView.builder(
-            scrollDirection: Axis.vertical,
-            itemCount: allFeed.length,
-            itemBuilder: (ctx, i) {
-              final v = allFeed[i];
-              final cCount = '${(v['commentList'] as List?)?.length ?? v['comments']}';
-              final videoPath = v['videoPath'] as String?;
-              return Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [v['color'] as Color, const Color(0xFF0B0C10)],
-                  ),
-                ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (videoPath != null) LocalVideoPlayer(path: videoPath),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 100, 12, 98),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          if ((v['headline'] as String).isNotEmpty)
-                            Center(child: Text(v['headline'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
-                          const SizedBox(height: 95),
-                          if ((v['schedule'] as String).isNotEmpty)
-                            Center(child: Text(v['schedule'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
-                          const SizedBox(height: 24),
-                          Text(v['author'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
-                          const SizedBox(height: 4),
-                          Text(v['desc'], style: const TextStyle(color: Colors.white, fontSize: 13, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
-                        ])),
-                        Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          GestureDetector(
-                            onTap: () { if (v['live'] == true) setState(() => _watchingOthersLive = true); },
-                            child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-                              Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFF2466), width: 2)), child: const CircleAvatar(radius: 21, backgroundColor: Color(0xFF111111), child: Icon(Icons.videocam, color: Colors.white, size: 20))),
-                              if (v['live'] == true) Positioned(top: -6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(4)), child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)))),
-                              Positioned(bottom: -7, child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle), child: const Icon(Icons.add, size: 12, color: Colors.white))),
-                            ]),
-                          ),
-                          const SizedBox(height: 14),
-                          _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFF2466) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
-                          _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
-                          _sideBtn(Icons.bookmark, v['saves']),
-                          _sideBtn(Icons.reply, v['shares']),
-                        ]),
-                      ]),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        // Верхняя парящая неоновая капсула
-        SafeArea(
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF12141E).withOpacity(0.88),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.35), width: 1),
-              boxShadow: [
-                BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.14), blurRadius: 14, offset: const Offset(-4, 2)),
-                BoxShadow(color: const Color(0xFFFF2466).withOpacity(0.14), blurRadius: 14, offset: const Offset(4, 2)),
-              ],
-            ),
-            child: Row(children: [
-              // Кнопка LIVE с красным неоновым индикатором
-              GestureDetector(
-                onTap: () => setState(() => _watchingOthersLive = true),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (allFeed.isEmpty)
+            const Center(
+              child: Text('Видео или авторы не найдены', style: TextStyle(color: Colors.white54, fontSize: 15)),
+            )
+          else
+            PageView.builder(
+              scrollDirection: Axis.vertical,
+              itemCount: allFeed.length,
+              itemBuilder: (ctx, i) {
+                final v = allFeed[i];
+                final cCount = '${(v['commentList'] as List?)?.length ?? v['comments']}';
+                final videoPath = v['videoPath'] as String?;
+                return Container(
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFFFF2466), Color(0xFFFF6D00)]),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [BoxShadow(color: const Color(0xFFFF2466).withOpacity(0.45), blurRadius: 8)],
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [v['color'] as Color, Colors.black],
+                    ),
                   ),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
-                    const SizedBox(width: 4),
-                    const Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 10.5, letterSpacing: 0.5)),
-                  ]),
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (_searching)
-                Expanded(
-                  child: SizedBox(
-                    height: 30,
-                    child: TextField(
-                      controller: _searchCtrl,
-                      autofocus: true,
-                      onChanged: (_) => setState(() {}),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (videoPath != null) LocalVideoPlayer(path: videoPath),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 95, 12, 95),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                          Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            if ((v['headline'] as String).isNotEmpty)
+                              Center(child: Text(v['headline'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, shadows: [Shadow(color: Colors.black, blurRadius: 8)]))),
+                            const SizedBox(height: 95),
+                            if ((v['schedule'] as String).isNotEmpty)
+                              Center(child: Text(v['schedule'], textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold))),
+                            const SizedBox(height: 24),
+                            Text(v['author'], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+                            const SizedBox(height: 4),
+                            Text(v['desc'], style: const TextStyle(color: Colors.white, fontSize: 13, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+                          ])),
+                          Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                            GestureDetector(
+                              onTap: () { if (v['live'] == true) setState(() => _watchingOthersLive = true); },
+                              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                                Container(padding: const EdgeInsets.all(2), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFFF2466), width: 2)), child: const CircleAvatar(radius: 21, backgroundColor: Color(0xFF111111), child: Icon(Icons.videocam, color: Colors.white, size: 20))),
+                                if (v['live'] == true) Positioned(top: -6, child: Container(padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1), decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(4)), child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)))),
+                                Positioned(bottom: -7, child: Container(padding: const EdgeInsets.all(2), decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle), child: const Icon(Icons.add, size: 12, color: Colors.white))),
+                              ]),
+                            ),
+                            const SizedBox(height: 14),
+                            _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFF2466) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
+                            _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
+                            _sideBtn(Icons.bookmark, v['saves']),
+                            _sideBtn(Icons.reply, v['shares']),
+                          ]),
+                        ]),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          // Компактная верхняя панель поверх полноэкранного видео
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
+                child: Row(
+                  children: [
+                    // Левый верхний угол: LIVE
+                    GestureDetector(
+                      onTap: () => setState(() => _watchingOthersLive = true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [Color(0xFFFF2466), Color(0xFFFF6D00)]),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [BoxShadow(color: const Color(0xFFFF2466).withOpacity(0.5), blurRadius: 8)],
+                        ),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Container(width: 6, height: 6, decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle)),
+                          const SizedBox(width: 4),
+                          const Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11)),
+                        ]),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // По центру: Подписки | Рекомендации (или строка поиска)
+                    Expanded(
+                      child: _searching
+                          ? Container(
+                              height: 34,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.7),
+                                borderRadius: BorderRadius.circular(18),
+border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.6)),
+),
+child: TextField(
+controller: searchCtrl,
+autofocus: true,
+onChanged: () => setState(() {}),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 decoration: const InputDecoration(
-hintText: 'Поиск автора или видео...',
-hintStyle: TextStyle(color: Colors.white38, fontSize: 13),
-isDense: true,
-contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+hintText: 'Поиск видео и людей...',
+hintStyle: TextStyle(color: Colors.white54, fontSize: 13),
 border: InputBorder.none,
-),
+isDense: true,
+contentPadding: EdgeInsets.symmetric(vertical: 8),
 ),
 ),
 )
-else
-Expanded(
-child: Container(
-padding: const EdgeInsets.all(3),
-decoration: BoxDecoration(
-color: const Color(0xFF0B0C10).withOpacity(0.65),
-borderRadius: BorderRadius.circular(18),
-),
-child: Row(children: [
-_topPill(0, 'Подписки'),
-_topPill(1, 'Рекомендации'),
-]),
+: Row(
+mainAxisAlignment: MainAxisAlignment.center,
+children: [
+_topTabItem(0, 'Подписки'),
+const SizedBox(width: 18),
+_topTabItem(1, 'Рекомендации'),
+],
 ),
 ),
 const SizedBox(width: 8),
+// Правый верхний угол: Поиск видео и людей
 GestureDetector(
 onTap: () => setState(() {
 _searching = !_searching;
@@ -240,42 +240,51 @@ if (!_searching) _searchCtrl.clear();
 child: Container(
 padding: const EdgeInsets.all(6),
 decoration: BoxDecoration(
-color: _searching ? const Color(0xFF00F0FF).withOpacity(0.2) : Colors.white.withOpacity(0.06),
+color: Colors.black.withOpacity(0.45),
 shape: BoxShape.circle,
 ),
-child: Icon(_searching ? Icons.close_rounded : Icons.search_rounded, color: _searching ? const Color(0xFF00F0FF) : Colors.white, size: 20),
+child: Icon(
+_searching ? Icons.close_rounded : Icons.search_rounded,
+color: _searching ? const Color(0xFF00F0FF) : Colors.white,
+size: 23,
 ),
 ),
-]),
+),
+],
 ),
 ),
-]),
+),
+),
+],
+),
 );
 }
-Widget _topPill(int idx, String title) {
+Widget _topTabItem(int idx, String title) {
 final active = _topTab == idx;
-return Expanded(
-child: GestureDetector(
+return GestureDetector(
 onTap: () => setState(() => _topTab = idx),
-child: Container(
-padding: const EdgeInsets.symmetric(vertical: 6),
-decoration: BoxDecoration(
-gradient: active ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFF0091EA)]) : null,
-borderRadius: BorderRadius.circular(15),
-),
-child: Center(
-child: Text(
+child: Column(
+mainAxisSize: MainAxisSize.min,
+children: [
+Text(
 title,
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
 style: TextStyle(
-color: active ? Colors.black : Colors.white70,
-fontSize: 12,
+color: active ? Colors.white : Colors.white60,
+fontSize: 15.5,
 fontWeight: active ? FontWeight.w900 : FontWeight.w600,
+shadows: const [Shadow(color: Colors.black87, blurRadius: 6)],
 ),
 ),
+const SizedBox(height: 3),
+Container(
+height: 3,
+width: 26,
+decoration: BoxDecoration(
+gradient: active ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]) : null,
+borderRadius: BorderRadius.circular(2),
 ),
 ),
+],
 ),
 );
 }
