@@ -1,3 +1,4 @@
+import 'wallet_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'auth_screen.dart';
@@ -8,7 +9,7 @@ class ProfileTab extends StatefulWidget {
   final int bal;
   final List<Map<String, dynamic>> posts;
   final List<Map<String, dynamic>> harem;
-  final VoidCallback onAddBal;
+  final Function([int]) onAddBal;
   final VoidCallback? onLogout;
 
   const ProfileTab({super.key, required this.bal, required this.posts, required this.harem, required this.onAddBal, this.onLogout});
@@ -103,7 +104,7 @@ class _ProfileTabState extends State<ProfileTab> {
         backgroundColor: const Color(0xFF12141C),
         child: SafeArea(child: ListView(children: [
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text('Stream Live • Меню', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 14))),
-          ListTile(leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.amber), title: const Text('Баланс кошелька (Studio)', style: TextStyle(color: Colors.white)), trailing: Text('${widget.bal} ₸ >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)), onTap: () { Navigator.pop(context); widget.onAddBal(); }),
+          ListTile(leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.amber), title: const Text('Баланс кошелька (Studio)', style: TextStyle(color: Colors.white)), trailing: Text('${widget.bal} ₸ >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)), onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (ctx) => WalletScreen(bal: widget.bal, onTopUp: (amt) => widget.onAddBal(amt)))); }),
           ListTile(leading: const Icon(Icons.edit_outlined, color: Colors.white70), title: const Text('Редактировать описание', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(context); editField('Описание', bio, (v) => bio = v); }),
           const Divider(color: Colors.white12),
           if (widget.onLogout != null)

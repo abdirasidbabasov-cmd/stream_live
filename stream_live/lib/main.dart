@@ -104,11 +104,8 @@ class _MainShellState extends State<MainShell> {
     {"author": "@a.babashov", "desc": "Новый рекорд в PK-батле 🏆", "views": "2.4K", "pin": false, "color": const Color(0xFF4A148C)},
   ];
 
-  void _addBal() {
-    setState(() => _bal += 2000);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Баланс пополнен на 2000 ₸! Текущий: $_bal ₸")),
-    );
+  void _addBal([int amount = 2000]) {
+    setState(() => _bal += amount);
   }
 
   void _onPublish(String title, bool isPost, {String? videoPath}) {
