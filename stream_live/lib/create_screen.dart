@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'live_camera_view.dart';
+import 'video_filters.dart';
 
 class CreateScreen extends StatefulWidget {
   final Function(String title, bool isPost) onPublish;
@@ -11,6 +12,7 @@ class CreateScreen extends StatefulWidget {
 
 class _CreateScreenState extends State<CreateScreen> {
   int _lensIndex = 1;
+  int _filterIdx = 0;
   final _titleCtrl = TextEditingController();
 
   @override
@@ -26,7 +28,7 @@ class _CreateScreenState extends State<CreateScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          LiveCameraView(lensIndex: _lensIndex),
+          applyStreamFilter(LiveCameraView(lensIndex: _lensIndex), _filterIdx),
           SafeArea(
             child: Column(
               children: [
@@ -71,6 +73,35 @@ class _CreateScreenState extends State<CreateScreen> {
                   ),
                 ),
                 const Spacer(),
+                SizedBox(
+                  height: 44,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: streamFilters.length,
+                    itemBuilder: (ctx, i) {
+                      final active = _filterIdx == i;
+                      return GestureDetector(
+                        onTap: () => setState(() => _filterIdx = i),
+                        child: Container(
+                          margin: const EdgeInsets.only(right: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          decoration: BoxDecoration(
+                            gradient: active ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]) : null,
+                            color: active ? null : Colors.black.withOpacity(0.65),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: active ? Colors.white : Colors.white24),
+                          ),
+                          child: Text(
+                            streamFilters[i].name,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 14),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                   child: SizedBox(
