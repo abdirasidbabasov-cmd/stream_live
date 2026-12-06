@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'auth_screen.dart';
+import 'local_video_player.dart';
 import 'sl_logo.dart';
 
 class InboxTab extends StatefulWidget {
@@ -17,6 +18,7 @@ class _InboxTabState extends State<InboxTab> {
 
   String? _myStoryText;
   String? _myStoryImage;
+  String? _myStoryVideo;
 
   final List<Map<String, dynamic>> _stories = [
     {'name': 'shaxhnoza', 'note': 'Сегодня в 21:00 залетайте ко мне на прямой эфир! 🔥🎙️', 'c': const Color(0xFF00796B), 'viewed': false},
@@ -68,33 +70,65 @@ class _InboxTabState extends State<InboxTab> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Text('Добавить свой сторис', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
           const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              onPressed: () async {
-                final img = await ImagePicker().pickImage(source: ImageSource.gallery);
-                if (img != null && mounted) {
-                  setState(() {
-                    _myStoryImage = img.path;
-                    if (_myStoryText == null || _myStoryText!.isEmpty) {
-                      _myStoryText = 'Мой новый сторис ✨';
+          Row(children: [
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () async {
+                    final img = await ImagePicker().pickImage(source: ImageSource.gallery);
+                    if (img != null && mounted) {
+                      setState(() {
+                        _myStoryImage = img.path;
+                        _myStoryVideo = null;
+                        if (noteCtrl.text.trim().isNotEmpty) {
+                          _myStoryText = noteCtrl.text.trim();
+                        } else if (_myStoryText == null || _myStoryText!.isEmpty) {
+                          _myStoryText = 'Фото в сторис ✨';
+                        }
+                      });
+                      if (ctx.mounted) Navigator.pop(ctx);
                     }
-                  });
-                  if (ctx.mounted) Navigator.pop(ctx);
-                }
-              },
-              icon: const Icon(Icons.photo_library_rounded),
-              label: const Text('Выбрать фото из галереи', style: TextStyle(fontWeight: FontWeight.w900)),
+                  },
+                  icon: const Icon(Icons.photo_library_rounded, size: 19),
+                  label: const Text('Фото', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 46,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF2466), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () async {
+                    final vid = await ImagePicker().pickVideo(source: ImageSource.gallery);
+                    if (vid != null && mounted) {
+                      setState(() {
+                        _myStoryVideo = vid.path;
+                        _myStoryImage = null;
+                        if (noteCtrl.text.trim().isNotEmpty) {
+                          _myStoryText = noteCtrl.text.trim();
+                        } else if (_myStoryText == null || _myStoryText!.isEmpty) {
+                          _myStoryText = 'Видео в сторис 🎬';
+                        }
+                      });
+                      if (ctx.mounted) Navigator.pop(ctx);
+                    }
+                  },
+                  icon: const Icon(Icons.videocam_rounded, size: 20),
+                  label: const Text('Видео', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
+          ]),
           const SizedBox(height: 12),
           TextField(
             controller: noteCtrl,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Или напишите текст сториса...',
+              hintText: 'Подпись к сторису (необязательно)...',
               hintStyle: const TextStyle(color: Colors.white38),
               filled: true,
               fillColor: const Color(0xFF1C1F2E),
@@ -105,18 +139,23 @@ class _InboxTabState extends State<InboxTab> {
           SizedBox(
             width: double.infinity,
             height: 44,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF2466), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF00F0FF)),
+                foregroundColor: const Color(0xFF00F0FF),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
               onPressed: () {
                 if (noteCtrl.text.trim().isNotEmpty) {
                   setState(() {
                     _myStoryText = noteCtrl.text.trim();
                     _myStoryImage = null;
+                    _myStoryVideo = null;
                   });
                 }
                 Navigator.pop(ctx);
               },
-              child: const Text('Опубликовать сторис', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text('Опубликовать только текст', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
         ]),
@@ -124,7 +163,14 @@ class _InboxTabState extends State<InboxTab> {
     );
   }
 
-  void _viewStory({required String author, required String text, String? imagePath, required Color bg, bool isMine = false}) {
+  void _viewStory({
+    required String author,
+    required String text,
+    String? imagePath,
+    String? videoPath,
+    required Color bg,
+    bool isMine = false,
+  }) {
     final replyCtrl = TextEditingController();
     showDialog(
       context: context,
@@ -133,7 +179,9 @@ class _InboxTabState extends State<InboxTab> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            if (imagePath != null)
+            if (videoPath != null)
+              LocalVideoPlayer(path: videoPath)
+            else if (imagePath != null)
               Image.file(File(imagePath), fit: BoxFit.cover)
             else
               Container(
@@ -145,7 +193,7 @@ class _InboxTabState extends State<InboxTab> {
                   ),
                 ),
               ),
-            Container(color: Colors.black.withOpacity(0.28)),
+            if (videoPath == null) Container(color: Colors.black.withOpacity(0.28)),
             SafeArea(
               child: Column(
                 children: [
@@ -176,7 +224,7 @@ class _InboxTabState extends State<InboxTab> {
                       const Spacer(),
                       if (isMine)
                         IconButton(
-                          icon: const Icon(Icons.add_a_photo_outlined, color: Color(0xFF00F0FF)),
+                          icon: const Icon(Icons.add_circle_outline_rounded, color: Color(0xFF00F0FF)),
                           onPressed: () {
                             Navigator.pop(ctx);
                             _addMyStory();
@@ -189,44 +237,45 @@ class _InboxTabState extends State<InboxTab> {
                     ]),
                   ),
                   const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.55),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white12),
-                      ),
-                      child: Text(
-                        text,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (!isMine)
+                  if (text.isNotEmpty)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                      child: Row(children: [
-                        Expanded(
-                          child: TextField(
-                            controller: replyCtrl,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              hintText: 'Ответить на сторис $author...',
-                              hintStyle: const TextStyle(color: Colors.white60, fontSize: 13),
-                              filled: true,
-                              fillColor: Colors.white.withOpacity(0.14),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 28),
+padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+child: Container(
+padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+decoration: BoxDecoration(
+color: Colors.black.withOpacity(0.55),
+borderRadius: BorderRadius.circular(18),
+border: Border.all(color: Colors.white12),
+),
+child: Text(
+text,
+textAlign: TextAlign.center,
+style: TextStyle(color: Colors.white, fontSize: videoPath != null ? 15 : 18, fontWeight: FontWeight.bold),
+),
+),
+),
+if (videoPath == null) const Spacer(),
+if (!isMine)
+Padding(
+padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+child: Row(children: [
+Expanded(
+child: TextField(
+controller: replyCtrl,
+style: const TextStyle(color: Colors.white),
+decoration: InputDecoration(
+hintText: 'Ответить на сторис $author...',
+hintStyle: const TextStyle(color: Colors.white60, fontSize: 13),
+filled: true,
+fillColor: Colors.white.withOpacity(0.14),
+contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+),
+),
+),
+const SizedBox(width: 8),
+IconButton(
+icon: const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 28),
 onPressed: () {
 Navigator.pop(ctx);
 ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Вы поставили лайк сторису $author ❤️')));
@@ -382,7 +431,7 @@ decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle
 Widget build(BuildContext context) {
 final q = _searchCtrl.text.trim().toLowerCase();
 final filtered = q.isEmpty ? _chats : _chats.where((c) => (c['name'] as String).toLowerCase().contains(q)).toList();
-final hasMyStory = (_myStoryText != null && _myStoryText!.isNotEmpty) || _myStoryImage != null;
+final hasMyStory = (_myStoryText != null && _myStoryText!.isNotEmpty) || _myStoryImage != null || _myStoryVideo != null;
 return Scaffold(
 backgroundColor: const Color(0xFF0B0C10),
 body: SafeArea(
@@ -425,7 +474,6 @@ if (!_searching) _searchCtrl.clear();
 ),
 ]),
 ),
-// Лента сторисов друзей, подписчиков и ваш сторис
 SizedBox(
 height: 102,
 child: ListView(
@@ -439,6 +487,7 @@ _viewStory(
 author: UserSession.displayName,
 text: _myStoryText ?? '',
 imagePath: _myStoryImage,
+videoPath: _myStoryVideo,
 bg: const Color(0xFF1A103C),
 isMine: true,
 );
@@ -458,7 +507,13 @@ decoration: hasMyStory
 : null,
 child: _myStoryImage != null
 ? CircleAvatar(radius: 27, backgroundImage: FileImage(File(_myStoryImage!)))
-: const SlNeonLogo(size: 56),
+: (_myStoryVideo != null
+? const CircleAvatar(
+radius: 27,
+backgroundColor: Color(0xFF1A103C),
+child: Icon(Icons.play_circle_fill_rounded, color: Color(0xFF00F0FF), size: 32),
+)
+: const SlNeonLogo(size: 56)),
 ),
 Positioned(
 bottom: -2,
