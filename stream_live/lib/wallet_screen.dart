@@ -26,7 +26,7 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   void _openTopUpSheet() {
-    final packs =;
+    final packs = [1000, 5000, 10000, 25000];
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141620),
