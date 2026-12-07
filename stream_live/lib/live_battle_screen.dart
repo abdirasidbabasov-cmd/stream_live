@@ -109,7 +109,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
 
   void _sendGift(String name, int cost, int pts) {
     if (widget.bal < cost) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Недостаточно ₸! Пополните баланс в Профиле.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Недостаточно ⚡ NEON! Пополните баланс в Профиле.')));
       return;
     }
     widget.onSpend(cost);
@@ -142,7 +142,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Подарки • Баланс: ${widget.bal} ₸', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('Подарки • Баланс: ${widget.bal} ⚡ NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -154,7 +154,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
                   child: Column(children: [
                     Text(g['name'] as String, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 6),
-                    Text('${g['cost']} ₸', style: const TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('${g['cost']} ⚡ NEON', style: const TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.w700)),
                   ]),
                 ),
               )).toList(),

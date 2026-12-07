@@ -90,7 +90,7 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tab = 4;
-  int _bal = 5000;
+  int _bal = 1000;
   bool _isLive = false;
   String _liveTitle = "Эфир A.B";
 
@@ -104,7 +104,7 @@ class _MainShellState extends State<MainShell> {
     {"author": "@a.babashov", "desc": "Новый рекорд в PK-батле 🏆", "views": "2.4K", "pin": false, "color": const Color(0xFF4A148C)},
   ];
 
-  void _addBal([int amount = 2000]) {
+  void _addBal([int amount = 1000]) {
     setState(() => _bal += amount);
   }
 

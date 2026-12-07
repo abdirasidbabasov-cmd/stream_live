@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class WalletScreen extends StatefulWidget {
-  final int bal;
+  final int bal; // Баланс в NEON (1 NEON = 5 ₸)
   final Function(int amount) onTopUp;
 
   const WalletScreen({super.key, required this.bal, required this.onTopUp});
@@ -15,8 +15,8 @@ class _WalletScreenState extends State<WalletScreen> {
   late int _currentBal;
 
   final List<Map<String, String>> _history = [
-    {'title': 'Приветственный бонус Stream Live', 'amount': '+5 000 ₸', 'date': 'Сегодня'},
-    {'title': 'Подарок в эфире (Роза)', 'amount': '-50 ₸', 'date': 'Вчера'},
+    {'title': 'Приветственный бонус Stream Live', 'amount': '+1 000 ⚡ NEON', 'date': 'Сегодня'},
+    {'title': 'Подарок в эфире (Роза)', 'amount': '-10 ⚡ NEON', 'date': 'Вчера'},
   ];
 
   @override
@@ -25,8 +25,34 @@ class _WalletScreenState extends State<WalletScreen> {
     _currentBal = widget.bal;
   }
 
+  Widget _neonCoinIcon({double size = 26}) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF00F0FF), Color(0xFFFF2466)],
+        ),
+        boxShadow: [
+          BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.45), blurRadius: 8),
+        ],
+      ),
+      child: Center(
+        child: Icon(Icons.bolt_rounded, color: Colors.white, size: size * 0.68),
+      ),
+    );
+  }
+
   void _openTopUpSheet() {
-    final packs = [1000, 5000, 10000, 25000];
+    final packs = [
+      {'neon': 200, 'kzt': 1000},
+      {'neon': 1000, 'kzt': 5000},
+      {'neon': 2000, 'kzt': 10000},
+      {'neon': 5000, 'kzt': 25000},
+    ];
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141620),
@@ -34,40 +60,59 @@ class _WalletScreenState extends State<WalletScreen> {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Приобрести Монеты (KZT)', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _neonCoinIcon(size: 24),
+            const SizedBox(width: 8),
+            const Text('Приобрести NEON', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
+          ]),
           const SizedBox(height: 6),
-          const Text('Выберите пакет для пополнения баланса эфиров', style: TextStyle(color: Colors.white54, fontSize: 12)),
+          const Text('Официальный курс: 1 ⚡ NEON = 5 ₸', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
           Wrap(
             spacing: 10,
             runSpacing: 10,
-            children: packs.map((p) => GestureDetector(
-              onTap: () {
-                setState(() {
-                  _currentBal += p;
-                  _history.insert(0, {'title': 'Пополнение монет', 'amount': '+$p ₸', 'date': 'Только что'});
-                });
-                widget.onTopUp(p);
-                Navigator.pop(ctx);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Зачислено +$p ₸! Баланс: $_currentBal ₸')),
-                );
-              },
-              child: Container(
-                width: 105,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A1D2B),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.5)),
+            children: packs.map((p) {
+              final n = p['neon']!;
+              final k = p['kzt']!;
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _currentBal += n;
+                    _history.insert(0, {'title': 'Покупка пакетов ($k ₸)', 'amount': '+$n ⚡ NEON', 'date': 'Только что'});
+                  });
+                  widget.onTopUp(n);
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Зачислено +$n ⚡ NEON! Баланс: $_currentBal ⚡')),
+                  );
+                },
+                child: Container(
+                  width: 145,
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1A1D2B),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.5)),
+                  ),
+                  child: Column(children: [
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      _neonCoinIcon(size: 20),
+                      const SizedBox(width: 6),
+                      Text('$n NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF2466).withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text('$k ₸', style: const TextStyle(color: Color(0xFFFF5277), fontWeight: FontWeight.bold, fontSize: 12.5)),
+                    ),
+                  ]),
                 ),
-                child: Column(children: [
-                  const Icon(Icons.monetization_on_rounded, color: Colors.amber, size: 22),
-                  const SizedBox(height: 4),
-                  Text('+$p ₸', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
-                ]),
-              ),
-            )).toList(),
+              );
+            }).toList(),
           ),
           const SizedBox(height: 12),
         ]),
@@ -83,11 +128,11 @@ class _WalletScreenState extends State<WalletScreen> {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('История транзакций', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
+          const Text('История операций NEON', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w900)),
           const SizedBox(height: 12),
           ..._history.map((h) => ListTile(
             dense: true,
-            leading: const Icon(Icons.swap_horiz_rounded, color: Color(0xFF00F0FF)),
+            leading: _neonCoinIcon(size: 28),
             title: Text(h['title']!, style: const TextStyle(color: Colors.white, fontSize: 13.5)),
             subtitle: Text(h['date']!, style: const TextStyle(color: Colors.white38, fontSize: 11)),
             trailing: Text(
@@ -106,10 +151,10 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget _toolTile(IconData icon, String title, Color accent, {bool badge = false}) {
     return GestureDetector(
       onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Раздел «$title» готов к работе в Stream Live')),
+        SnackBar(content: Text('Раздел «$title» активен для валюты NEON ⚡')),
       ),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: const Color(0xFF141622),
           borderRadius: BorderRadius.circular(16),
@@ -150,7 +195,7 @@ class _WalletScreenState extends State<WalletScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final usdApprox = (_currentBal / 500).toStringAsFixed(2);
+    final kztTotal = _currentBal * 5;
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C10),
       appBar: AppBar(
@@ -164,7 +209,7 @@ class _WalletScreenState extends State<WalletScreen> {
         title: const Text('Кошелёк', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined, color: Colors.white, size: 22),
+            icon: const Icon(Icons.history_rounded, color: Colors.white, size: 23),
             onPressed: _openHistorySheet,
           ),
         ],
@@ -172,7 +217,7 @@ class _WalletScreenState extends State<WalletScreen> {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(14),
         child: Column(children: [
-          // Верхний неоновый блок баланса KZT
+          // Верхний неоновый блок баланса NEON
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
@@ -183,62 +228,71 @@ class _WalletScreenState extends State<WalletScreen> {
                 colors: [Color(0xFF112936), Color(0xFF1D1128), Color(0xFF12141D)],
               ),
               borderRadius: BorderRadius.circular(22),
-              border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
+              border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.45)),
             ),
             child: Column(children: [
               GestureDetector(
                 onTap: () => setState(() => _hideBalance = !_hideBalance),
                 child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Text('Ожидаемый баланс KZT', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                  const Text('Общий баланс NEON', style: TextStyle(color: Colors.white70, fontSize: 13)),
                   const SizedBox(width: 6),
                   Icon(_hideBalance ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: Colors.white54, size: 16),
                 ]),
               ),
-              const SizedBox(height: 8),
-              Text(
-                _hideBalance ? '•••••• ₸' : '$_currentBal,00 ₸ >',
-                style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 0.5),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 12),
-          // Карточка Монеты + Приобрести Монеты
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF141622),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: Colors.white10),
-            ),
-            child: Row(children: [
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [
-                  Icon(Icons.monetization_on_rounded, color: Colors.amber, size: 18),
-                  SizedBox(width: 6),
-                  Text('Монеты', style: TextStyle(color: Colors.white70, fontSize: 13)),
-                ]),
-                const SizedBox(height: 6),
-                Text('$_currentBal', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-              ]),
-              const Spacer(),
-              GestureDetector(
-                onTap: _openTopUpSheet,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Text('Приобрести Монеты →', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+              const SizedBox(height: 10),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                _neonCoinIcon(size: 32),
+                const SizedBox(width: 10),
+                Text(
+                  _hideBalance ? '••••••' : '$_currentBal NEON',
+                  style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: 0.5),
                 ),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 10),
-          // Карточка Транзакции / Обмен Монет
-          GestureDetector(
-            onTap: _openHistorySheet,
-            child: Container(
+              ]),
+const SizedBox(height: 6),
+Text(
+_hideBalance ? '≈ •••• ₸' : '≈ $kztTotal,00 ₸  •  1 NEON = 5 ₸',
+style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 12.5, fontWeight: FontWeight.w600),
+),
+]),
+),
+const SizedBox(height: 12),
+// Карточка Монеты NEON + Приобрести NEON
+Container(
+padding: const EdgeInsets.all(16),
+decoration: BoxDecoration(
+color: const Color(0xFF141622),
+borderRadius: BorderRadius.circular(18),
+border: Border.all(color: Colors.white10),
+),
+child: Row(children: [
+Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+Row(children: [
+_neonCoinIcon(size: 18),
+const SizedBox(width: 6),
+const Text('Монеты NEON', style: TextStyle(color: Colors.white70, fontSize: 13)),
+]),
+const SizedBox(height: 6),
+Text('$_currentBal ⚡', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
+]),
+const Spacer(),
+GestureDetector(
+onTap: _openTopUpSheet,
+child: Container(
+padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+decoration: BoxDecoration(
+gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
+borderRadius: BorderRadius.circular(14),
+),
+child: const Text('Пополнить NEON →', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+),
+),
+]),
+),
+const SizedBox(height: 10),
+// Карточка Транзакции / Обмен NEON
+GestureDetector(
+onTap: _openHistorySheet,
+child: Container(
 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
 decoration: BoxDecoration(
 color: const Color(0xFF141622),
@@ -248,7 +302,7 @@ border: Border.all(color: Colors.white10),
 child: Row(children: [
 const Text('Транзакции', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
 const Spacer(),
-Text('Обмен Монет: $usdApprox USD', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+Text('Обмен: $kztTotal ₸', style: const TextStyle(color: Colors.white54, fontSize: 12)),
 const SizedBox(width: 6),
 Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle)),
 const SizedBox(width: 4),
@@ -270,22 +324,13 @@ const Expanded(
 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 Text('STREAM LIVE FEST 2026 >', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
 SizedBox(height: 4),
-Text('Награды за ежедневные квесты и эфиры', style: TextStyle(color: Colors.white60, fontSize: 12)),
+Text('Зарабатывайте NEON ⚡ за эфиры и квесты', style: TextStyle(color: Colors.white60, fontSize: 12)),
 ]),
 ),
-Container(
-width: 46,
-height: 46,
-decoration: BoxDecoration(
-shape: BoxShape.circle,
-gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-),
-child: const Center(child: Text('SL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))),
-),
+_neonCoinIcon(size: 44),
 ]),
 ),
 const SizedBox(height: 12),
-// Сетка 4 инструментов монетизации
 GridView.count(
 shrinkWrap: true,
 physics: const NeverScrollableScrollPhysics(),
@@ -294,10 +339,10 @@ mainAxisSpacing: 8,
 crossAxisSpacing: 8,
 childAspectRatio: 0.92,
 children: [
-_toolTile(Icons.attach_money_rounded, 'Награды из прямых...', const Color(0xFF00F0FF)),
+_toolTile(Icons.bolt_rounded, 'Награды NEON в эфирах', const Color(0xFF00F0FF)),
 _toolTile(Icons.bar_chart_rounded, 'Монетизация', const Color(0xFFFF2466)),
 _toolTile(Icons.military_tech_rounded, 'Кампании', Colors.amber, badge: true),
-_toolTile(Icons.workspace_premium_rounded, 'Управление суперподп...', const Color(0xFFAB47BC)),
+_toolTile(Icons.workspace_premium_rounded, 'Суперподписка', const Color(0xFFAB47BC)),
 ],
 ),
 const SizedBox(height: 20),
@@ -308,7 +353,7 @@ Text('Защищено Stream Live', style: TextStyle(color: Colors.white38, fon
 ]),
 const SizedBox(height: 4),
 const Text(
-'Кошелёк используется для подарков и активности внутри Stream Live.',
+'Монеты NEON ⚡ используются для подарков и активности внутри Stream Live.',
 textAlign: TextAlign.center,
 style: TextStyle(color: Colors.white24, fontSize: 10.5),
 ),

@@ -49,7 +49,7 @@ class _FriendsTabState extends State<FriendsTab> {
         builder: (ctx, setModal) => Padding(
           padding: const EdgeInsets.all(14),
           child: Column(children: [
-            Text('Витрина друзей • Баланс: ${widget.bal} ₸', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+            Text('Витрина друзей • Баланс: ${widget.bal} ⚡ NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 10),
             Expanded(
               child: GridView.builder(
@@ -70,7 +70,7 @@ class _FriendsTabState extends State<FriendsTab> {
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(backgroundColor: u['bought'] ? Colors.green : Colors.pinkAccent, padding: EdgeInsets.zero),
                           onPressed: () { widget.onBuy(i); setModal(() {}); },
-                          child: Text(u['bought'] ? 'В гареме' : '${u['price']} ₸', style: const TextStyle(fontSize: 9, color: Colors.white)),
+                          child: Text(u['bought'] ? 'В гареме' : '${u['price']} ⚡ NEON', style: const TextStyle(fontSize: 9, color: Colors.white)),
                         ),
                       ),
                     ]),
