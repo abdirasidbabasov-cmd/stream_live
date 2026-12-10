@@ -1,7 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PlatformRevenue {
-  static int totalCommissionNeon = 140; // Стартовый фонд комиссии (20%)
+  static int totalCommissionNeon = 140;
   static final List<Map<String, String>> ledger = [
     {'source': 'Комиссия с покупки в Гареме (20%)', 'amount': '+100 ⚡ NEON', 'kzt': '+500 ₸', 'time': 'Сегодня'},
     {'source': 'Комиссия с подарка в эфире (20%)', 'amount': '+40 ⚡ NEON', 'kzt': '+200 ₸', 'time': 'Вчера'},
@@ -12,7 +12,6 @@ class PlatformRevenue {
     totalCommissionNeon = prefs.getInt('sl_platform_commission') ?? 140;
   }
 
-  /// Регистрирует сделку: 80% уходит автору/продавцу, 20% — на счёт платформы
   static Future<int> recordTransaction({
     required String title,
     required int totalNeon,
@@ -31,15 +30,19 @@ class PlatformRevenue {
     return authorShare;
   }
 
-  static Future<void> resetAfterPayout() async {
-    totalCommissionNeon = 0;
+  static Future<void> withdraw({
+    required int neonAmount,
+    required String bank,
+    required String cardMask,
+  }) async {
+    totalCommissionNeon = (totalCommissionNeon - neonAmount).clamp(0, 999999999);
     ledger.insert(0, {
-      'source': 'Вывод дохода платформы на счёт владельца',
-      'amount': '0 ⚡ NEON',
-      'kzt': 'Выплачено',
+      'source': 'Вывод владельцу: $bank ($cardMask)',
+      'amount': '-$neonAmount ⚡ NEON',
+      'kzt': '${neonAmount * 5} ₸',
       'time': 'Только что',
     });
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('sl_platform_commission', 0);
+    await prefs.setInt('sl_platform_commission', totalCommissionNeon);
   }
 }
