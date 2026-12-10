@@ -1,3 +1,4 @@
+import 'platform_revenue.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -113,6 +114,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
       return;
     }
     widget.onSpend(cost);
+    PlatformRevenue.recordTransaction(title: 'Подарок в прямом эфире', totalNeon: cost);
     final gained = (_isPkBattle && _x3Active) ? pts * 3 : pts;
     setState(() {
       if (_isPkBattle) _leftScore += gained;

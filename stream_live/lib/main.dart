@@ -1,3 +1,4 @@
+import 'platform_revenue.dart';
 import "package:flutter/material.dart";
 import "auth_screen.dart";
 import "cloud_service.dart";
@@ -31,7 +32,7 @@ class _MyAppState extends State<MyApp> {
   }
 
   Future<void> _boot() async {
-    try { await UserSession.load(); } catch (_) {}
+    try { await UserSession.load(); await PlatformRevenue.load(); } catch (_) {}
     CloudService.init().catchError((_) {});
     await Future.delayed(const Duration(milliseconds: 1200));
     if (mounted) setState(() => _showSplash = false);
@@ -169,6 +170,7 @@ class _MainShellState extends State<MainShell> {
           if (_bal >= 500) {
             setState(() {
               _bal -= 500;
+              PlatformRevenue.recordTransaction(title: 'Покупка в Гареме', totalNeon: 500);
               _harem.add({"name": "Участник #$u", "role": "В гареме"});
             });
           } else {
