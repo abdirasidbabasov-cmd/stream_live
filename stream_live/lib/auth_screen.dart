@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'sl_logo.dart';
@@ -5,9 +6,11 @@ import 'sl_logo.dart';
 class UserSession {
   static String displayName = 'Lord';
   static String username = '@Lord';
+  static String contact = 'Lord';
   static bool isLoggedIn = false;
   static bool isOwner = false;
 
+  static const String ownerNick = '@Lord';
   static const String ownerMasterPass = '197364825Lord';
 
   static Future<void> load() async {
@@ -15,20 +18,118 @@ class UserSession {
     isLoggedIn = prefs.getBool('ab_logged_in') ?? false;
     displayName = prefs.getString('ab_display_name') ?? 'Lord';
     username = prefs.getString('ab_username') ?? '@Lord';
+    contact = prefs.getString('ab_contact') ?? 'Lord';
     isOwner = prefs.getBool('sl_is_owner') ?? false;
   }
 
-  static Future<void> save(String name, String nick, {bool owner = false}) async {
+  static Future<List<Map<String, dynamic>>> _getAccounts() async {
     final prefs = await SharedPreferences.getInstance();
-    displayName = name.trim().isEmpty ? (owner ? 'Lord' : 'Участник SL') : name.trim();
-    var cleanNick = nick.trim().isEmpty ? (owner ? '@Lord' : '@user_sl') : nick.trim();
+    final raw = prefs.getString('sl_registered_accounts');
+    final List<Map<String, dynamic>> list = [];
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw) as List;
+      for (final item in decoded) {
+        list.add(Map<String, dynamic>.from(item as Map));
+      }
+    }
+    // Гарантируем наличие аккаунта владельца @Lord в базе
+    if (!list.any((a) => (a['nick'] as String).toLowerCase() == '@lord')) {
+      list.insert(0, {
+        'name': 'Lord',
+        'nick': '@Lord',
+        'contact': 'Lord',
+        'pass': ownerMasterPass,
+        'owner': true,
+      });
+    }
+    return list;
+  }
+
+  static Future<void> _saveAccounts(List<Map<String, dynamic>> list) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('sl_registered_accounts', jsonEncode(list));
+  }
+
+  static Future<String?> registerUser({
+    required String name,
+    required String nick,
+    required String phoneOrLogin,
+    required String password,
+  }) async {
+    var cleanNick = nick.trim();
     if (!cleanNick.startsWith('@')) cleanNick = '@$cleanNick';
-    username = cleanNick;
+    final cleanContact = phoneOrLogin.trim();
+
+    if (cleanNick.toLowerCase() == '@lord' || cleanContact.toLowerCase() == 'lord') {
+      return 'Никнейм @Lord зарезервирован владельцем платформы';
+    }
+
+    final accounts = await _getAccounts();
+    final exists = accounts.any((a) =>
+        (a['nick'] as String).toLowerCase() == cleanNick.toLowerCase() ||
+        (a['contact'] as String).toLowerCase() == cleanContact.toLowerCase());
+
+    if (exists) {
+      return 'Пользователь с таким номером или никнеймом уже зарегистрирован';
+    }
+
+    accounts.add({
+      'name': name.trim(),
+      'nick': cleanNick,
+      'contact': cleanContact,
+      'pass': password,
+      'owner': false,
+    });
+    await _saveAccounts(accounts);
+    await _setSession(name.trim(), cleanNick, cleanContact, owner: false);
+    return null;
+  }
+
+  static Future<String?> loginUser({
+    required String loginInput,
+    required String password,
+  }) async {
+    final q = loginInput.trim().toLowerCase();
+    final qWithAt = q.startsWith('@') ? q : '@$q';
+    final accounts = await _getAccounts();
+
+    Map<String, dynamic>? found;
+    for (final a in accounts) {
+      final n = (a['nick'] as String).toLowerCase();
+      final c = (a['contact'] as String).toLowerCase();
+      if (n == q || n == qWithAt || c == q) {
+        found = a;
+        break;
+      }
+    }
+
+    if (found == null) {
+      return 'Аккаунт не найден. Нажмите «Регистрация» и создайте профиль';
+    }
+    if (found['pass'] != password) {
+      return 'Неверный пароль! Проверьте данные и попробуйте снова';
+    }
+
+    await _setSession(
+      found['name'] as String,
+      found['nick'] as String,
+      found['contact'] as String,
+      owner: found['owner'] == true,
+    );
+    return null;
+  }
+
+  static Future<void> _setSession(String name, String nick, String userContact, {required bool owner}) async {
+    final prefs = await SharedPreferences.getInstance();
+    displayName = name;
+    username = nick;
+    contact = userContact;
     isLoggedIn = true;
     isOwner = owner;
     await prefs.setBool('ab_logged_in', true);
     await prefs.setString('ab_display_name', displayName);
     await prefs.setString('ab_username', username);
+    await prefs.setString('ab_contact', contact);
     await prefs.setBool('sl_is_owner', owner);
   }
 
@@ -57,44 +158,46 @@ class _AuthScreenState extends State<AuthScreen> {
   final _contactCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
 
-  void _submit() async {
+  Future<void> _submit() async {
     final contact = _contactCtrl.text.trim();
     final pass = _passCtrl.text.trim();
-    final nick = _nickCtrl.text.trim().toLowerCase();
 
-    if (contact.isEmpty || pass.length < 4) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введите номер телефона или никнейм и пароль (минимум 4 символа)')),
-      );
-      return;
-    }
-
-    final isLordAccount = contact.toLowerCase() == 'lord' ||
-        contact.toLowerCase() == '@lord' ||
-        nick == 'lord' ||
-        nick == '@lord';
-
-    if (isLordAccount) {
-      if (pass != UserSession.ownerMasterPass) {
+    if (_isRegister) {
+      final name = _nameCtrl.text.trim();
+      final nick = _nickCtrl.text.trim();
+      if (name.isEmpty || nick.isEmpty || contact.isEmpty || pass.length < 4) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Неверный пароль для аккаунта @Lord')),
+          const SnackBar(content: Text('Заполните имя, никнейм, телефон и пароль (от 4 символов)')),
         );
         return;
       }
-      await UserSession.save('Lord', '@Lord', owner: true);
+      final err = await UserSession.registerUser(
+        name: name,
+        nick: nick,
+        phoneOrLogin: contact,
+        password: pass,
+      );
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+        return;
+      }
       widget.onSuccess();
-      return;
+    } else {
+      if (contact.isEmpty || pass.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Введите номер телефона или никнейм и пароль')),
+        );
+        return;
+      }
+      final err = await UserSession.loginUser(loginInput: contact, password: pass);
+      if (!mounted) return;
+      if (err != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+        return;
+      }
+      widget.onSuccess();
     }
-
-    final name = _isRegister
-        ? _nameCtrl.text
-        : (_nameCtrl.text.isEmpty ? contact : _nameCtrl.text);
-    final userNick = _isRegister
-        ? _nickCtrl.text
-        : '@${contact.replaceAll(RegExp(r'[^a-zA-Z0-9_а-яА-Я]'), '')}';
-
-    await UserSession.save(name, userNick, owner: false);
-    widget.onSuccess();
   }
 
   InputDecoration _fieldStyle(String hint, IconData icon, {Widget? suffix}) => InputDecoration(
@@ -126,7 +229,7 @@ class _AuthScreenState extends State<AuthScreen> {
               const Text('Stream Live', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
               const SizedBox(height: 4),
               Text(
-                _isRegister ? 'Создайте свой аккаунт автора' : 'Вход по номеру телефона или никнейму',
+                _isRegister ? 'Регистрация нового аккаунта' : 'Вход для авторизованных пользователей',
                 style: const TextStyle(color: Colors.white54, fontSize: 13),
               ),
               const SizedBox(height: 28),
@@ -166,46 +269,46 @@ class _AuthScreenState extends State<AuthScreen> {
               if (_isRegister) ...[
                 TextField(controller: _nameCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle('Ваше имя', Icons.badge_outlined)),
                 const SizedBox(height: 12),
-                TextField(controller: _nickCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle('Никнейм (@username)', Icons.alternate_email)),
-                const SizedBox(height: 12),
-              ],
-              TextField(
-                controller: _contactCtrl,
-                style: const TextStyle(color: Colors.white),
-                keyboardType: TextInputType.text,
-                decoration: _fieldStyle('Номер телефона (+7...) или Никнейм', Icons.person_outline_rounded),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _passCtrl,
-                obscureText: _hidePass,
-                style: const TextStyle(color: Colors.white),
-                decoration: _fieldStyle(
-                  'Пароль',
-                  Icons.lock_outline,
-                  suffix: IconButton(
-                    icon: Icon(_hidePass ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 20),
-                    onPressed: () => setState(() => _hidePass = !_hidePass),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF2466),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: _submit,
-                  child: Text(_isRegister ? 'Зарегистрироваться' : 'Войти', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+TextField(controller: _nickCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle('Уникальный никнейм (@username)', Icons.alternate_email)),
+const SizedBox(height: 12),
+],
+TextField(
+controller: _contactCtrl,
+style: const TextStyle(color: Colors.white),
+keyboardType: TextInputType.text,
+decoration: _fieldStyle('Номер телефона (+7...) или Никнейм', Icons.person_outline_rounded),
+),
+const SizedBox(height: 12),
+TextField(
+controller: _passCtrl,
+obscureText: _hidePass,
+style: const TextStyle(color: Colors.white),
+decoration: _fieldStyle(
+'Пароль',
+Icons.lock_outline,
+suffix: IconButton(
+icon: Icon(_hidePass ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 20),
+onPressed: () => setState(() => _hidePass = !_hidePass),
+),
+),
+),
+const SizedBox(height: 24),
+SizedBox(
+width: double.infinity,
+height: 50,
+child: ElevatedButton(
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFFFF2466),
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+),
+onPressed: _submit,
+child: Text(_isRegister ? 'Создать аккаунт' : 'Войти в аккаунт', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+),
+),
+],
+),
+),
+),
+);
+}
 }
