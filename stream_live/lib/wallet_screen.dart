@@ -1,3 +1,4 @@
+import 'platform_revenue.dart';
 import 'package:flutter/material.dart';
 
 class WalletScreen extends StatefulWidget {
@@ -134,7 +135,9 @@ class _WalletScreenState extends State<WalletScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModal) {
           final rawNeon = int.tryParse(amountCtrl.text.trim()) ?? 0;
-          final kztPayout = rawNeon * 5;
+          final feeNeon = (rawNeon * 0.05).round();
+          final netNeon = rawNeon - feeNeon;
+          final kztPayout = netNeon * 5;
           final isValid = rawNeon >= 100 && rawNeon <= _currentBal && cardCtrl.text.trim().length >= 4;
 
           return Padding(
@@ -222,10 +225,10 @@ borderRadius: BorderRadius.circular(14),
 border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.35)),
 ),
 child: Row(children: [
-const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 Text('Итого к зачислению:', style: TextStyle(color: Colors.white60, fontSize: 12)),
 SizedBox(height: 2),
-Text('Комиссия 0% • Курс 1 NEON = 5 ₸', style: TextStyle(color: Colors.white38, fontSize: 10.5)),
+Text('Комиссия 5% ($feeNeon NEON) • Курс 1 NEON = 5 ₸', style: const TextStyle(color: Colors.amber, fontSize: 10.5)),
 ]),
 const Spacer(),
 Text('$kztPayout,00 ₸', style: const TextStyle(color: Color(0xFF00E676), fontSize: 20, fontWeight: FontWeight.w900)),
@@ -251,11 +254,20 @@ _currentBal -= rawNeon;
 _history.insert(0, {
 'title': 'Вывод на $selectedBank ($mask)',
 'amount': '-$rawNeon ⚡ NEON',
-'sub': '$kztPayout ₸ • Отправлено на карту',
+'sub': '$kztPayout ₸ (комиссия 5%: $feeNeon NEON)',
 'date': 'Только что',
 });
 });
 widget.onBalanceChange(-rawNeon);
+                          if (feeNeon > 0) {
+                            PlatformRevenue.totalCommissionNeon += feeNeon;
+                            PlatformRevenue.ledger.insert(0, {
+                              'source': 'Комиссия 5% с вывода ($selectedBank)',
+                              'amount': '+$feeNeon ⚡ NEON',
+                              'kzt': '+${feeNeon * 5} ₸',
+                              'time': 'Только что',
+                            });
+                          }
 Navigator.pop(ctx);
 ScaffoldMessenger.of(context).showSnackBar(
 SnackBar(content: Text('Заявка на вывод $kztPayout ₸ ($selectedBank) принята!')),
