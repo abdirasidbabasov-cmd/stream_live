@@ -108,7 +108,7 @@ class _ProfileTabState extends State<ProfileTab> {
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text('Stream Live • Меню', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 14))),
           ListTile(leading: const Icon(Icons.account_balance_wallet_outlined, color: Colors.amber), title: const Text('Баланс кошелька (Studio)', style: TextStyle(color: Colors.white)), trailing: Text('${widget.bal} ⚡ NEON >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)), onTap: () { Navigator.pop(context); Navigator.push(context, MaterialPageRoute(builder: (ctx) => WalletScreen(bal: widget.bal, onBalanceChange: (amt) => widget.onAddBal(amt)))); }),
           ListTile(leading: const Icon(Icons.edit_outlined, color: Colors.white70), title: const Text('Редактировать описание', style: TextStyle(color: Colors.white)), onTap: () { Navigator.pop(context); editField('Описание', bio, (v) => bio = v); }),
-          if (UserSession.username.toLowerCase() == '@a.babashov')
+          if (UserSession.isOwner)
             ListTile(
               leading: const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
               title: const Text('Доход платформы (20%)', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),

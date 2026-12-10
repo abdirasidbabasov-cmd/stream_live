@@ -1,35 +1,44 @@
-import "package:flutter/material.dart";
-import "package:shared_preferences/shared_preferences.dart";
-import "sl_logo.dart";
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'sl_logo.dart';
 
 class UserSession {
-  static String displayName = "A.B";
-  static String username = "@a.babashov";
+  static String displayName = 'A.B';
+  static String username = '@a.babashov';
   static bool isLoggedIn = false;
+  static bool isOwner = false;
+
+  // Секретный мастер-пароль владельца Stream Live
+  static const String ownerMasterPass = 'SL2026boss';
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    isLoggedIn = prefs.getBool("ab_logged_in") ?? false;
-    displayName = prefs.getString("ab_display_name") ?? "A.B";
-    username = prefs.getString("ab_username") ?? "@a.babashov";
+    isLoggedIn = prefs.getBool('ab_logged_in') ?? false;
+    displayName = prefs.getString('ab_display_name') ?? 'A.B';
+    username = prefs.getString('ab_username') ?? '@a.babashov';
+    isOwner = prefs.getBool('sl_is_owner') ?? false;
   }
 
-  static Future<void> save(String name, String nick) async {
+  static Future<void> save(String name, String nick, {bool owner = false}) async {
     final prefs = await SharedPreferences.getInstance();
-    displayName = name.trim().isEmpty ? "A.B" : name.trim();
-    var cleanNick = nick.trim().isEmpty ? "@a.babashov" : nick.trim();
-    if (!cleanNick.startsWith("@")) cleanNick = "@$cleanNick";
+    displayName = name.trim().isEmpty ? (owner ? 'A.B (Владелец)' : 'Гость') : name.trim();
+    var cleanNick = nick.trim().isEmpty ? (owner ? '@a.babashov' : '@user_sl') : nick.trim();
+    if (!cleanNick.startsWith('@')) cleanNick = '@$cleanNick';
     username = cleanNick;
     isLoggedIn = true;
-    await prefs.setBool("ab_logged_in", true);
-    await prefs.setString("ab_display_name", displayName);
-    await prefs.setString("ab_username", username);
+    isOwner = owner;
+    await prefs.setBool('ab_logged_in', true);
+    await prefs.setString('ab_display_name', displayName);
+    await prefs.setString('ab_username', username);
+    await prefs.setBool('sl_is_owner', owner);
   }
 
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     isLoggedIn = false;
-    await prefs.setBool("ab_logged_in", false);
+    isOwner = false;
+    await prefs.setBool('ab_logged_in', false);
+    await prefs.setBool('sl_is_owner', false);
   }
 }
 
@@ -50,21 +59,93 @@ class _AuthScreenState extends State<AuthScreen> {
   final _passCtrl = TextEditingController();
 
   void _submit() async {
-    if (_contactCtrl.text.trim().isEmpty || _passCtrl.text.trim().length < 4) {
+    final contact = _contactCtrl.text.trim();
+    final pass = _passCtrl.text.trim();
+    final nick = _nickCtrl.text.trim().toLowerCase();
+
+    if (contact.isEmpty || pass.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Введите телефон/email и пароль (минимум 4 символа)")),
+        const SnackBar(content: Text('Введите телефон/логин и пароль (минимум 4 символа)')),
       );
       return;
     }
-    final name = _isRegister ? _nameCtrl.text : (_nameCtrl.text.isEmpty ? "A.B" : _nameCtrl.text);
-    final nick = _isRegister ? _nickCtrl.text : (_nickCtrl.text.isEmpty ? "@a.babashov" : _nickCtrl.text);
-    await UserSession.save(name, nick);
+
+    // Проверка: если пытаются войти как владелец (@a.babashov или admin)
+    final wantsOwner = contact.toLowerCase() == 'admin' ||
+        contact.toLowerCase() == '@a.babashov' ||
+        nick == '@a.babashov' ||
+        nick == 'a.babashov';
+
+    if (wantsOwner) {
+      if (pass != UserSession.ownerMasterPass) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Неверный мастер-пароль владельца Stream Live!')),
+        );
+        return;
+      }
+      await UserSession.save('A.B', '@a.babashov', owner: true);
+      widget.onSuccess();
+      return;
+    }
+
+    final name = _isRegister ? _nameCtrl.text : (_nameCtrl.text.isEmpty ? 'Участник SL' : _nameCtrl.text);
+    final userNick = _isRegister ? _nickCtrl.text : '@${contact.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '')}';
+    await UserSession.save(name, userNick, owner: false);
     widget.onSuccess();
   }
 
-  void _quickDemo() async {
-    await UserSession.save("A.B", "@a.babashov");
-    widget.onSuccess();
+  void _openOwnerLoginDialog() {
+    final codeCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF141620),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Colors.amber, width: 0.8)),
+        title: const Row(children: [
+          Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 22),
+          SizedBox(width: 8),
+          Text('Вход владельца', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17)),
+        ]),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text(
+            'Введите мастер-пароль для доступа к аккаунту @a.babashov и доходу платформы:',
+            style: TextStyle(color: Colors.white70, fontSize: 12.5),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: codeCtrl,
+            obscureText: true,
+            autofocus: true,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'Мастер-пароль (SL2026boss)',
+              hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+              filled: true,
+              fillColor: const Color(0xFF1C1F2E),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+            ),
+          ),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена', style: TextStyle(color: Colors.white54))),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.amber, foregroundColor: Colors.black),
+            onPressed: () async {
+              if (codeCtrl.text.trim() == UserSession.ownerMasterPass) {
+                Navigator.pop(ctx);
+                await UserSession.save('A.B', '@a.babashov', owner: true);
+                widget.onSuccess();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Неверный мастер-пароль!')),
+                );
+              }
+            },
+            child: const Text('Войти как владелец', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
   }
 
   InputDecoration _fieldStyle(String hint, IconData icon, {Widget? suffix}) => InputDecoration(
@@ -93,10 +174,10 @@ class _AuthScreenState extends State<AuthScreen> {
             children: [
               const SlNeonLogo(size: 88),
               const SizedBox(height: 16),
-              const Text("Stream Live", style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
+              const Text('Stream Live', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 1)),
               const SizedBox(height: 4),
               Text(
-                _isRegister ? "Создайте свой аккаунт автора" : "Добро пожаловать в эфир",
+                _isRegister ? 'Создайте свой аккаунт автора' : 'Добро пожаловать в эфир',
                 style: const TextStyle(color: Colors.white54, fontSize: 13),
               ),
               const SizedBox(height: 28),
@@ -110,10 +191,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: !_isRegister ? const Color(0xFFFE2C55) : Colors.transparent,
+                          color: !_isRegister ? const Color(0xFFFF2466) : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
                         ),
-                        child: const Center(child: Text("Вход", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                        child: const Center(child: Text('Вход', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                       ),
                     ),
                   ),
@@ -123,10 +204,10 @@ class _AuthScreenState extends State<AuthScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         decoration: BoxDecoration(
-                          color: _isRegister ? const Color(0xFFFE2C55) : Colors.transparent,
+                          color: _isRegister ? const Color(0xFFFF2466) : Colors.transparent,
                           borderRadius: BorderRadius.circular(9),
                         ),
-                        child: const Center(child: Text("Регистрация", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                        child: const Center(child: Text('Регистрация', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                       ),
                     ),
                   ),
@@ -134,54 +215,54 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 20),
               if (_isRegister) ...[
-                TextField(controller: _nameCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle("Ваше имя (например: A.B)", Icons.badge_outlined)),
+                TextField(controller: _nameCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle('Ваше имя', Icons.badge_outlined)),
                 const SizedBox(height: 12),
-                TextField(controller: _nickCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle("Никнейм (@a.babashov)", Icons.alternate_email)),
+                TextField(controller: _nickCtrl, style: const TextStyle(color: Colors.white), decoration: _fieldStyle('Никнейм (@username)', Icons.alternate_email)),
                 const SizedBox(height: 12),
               ],
               TextField(
                 controller: _contactCtrl,
                 style: const TextStyle(color: Colors.white),
                 keyboardType: TextInputType.emailAddress,
-                decoration: _fieldStyle("Телефон (+7...) или Email", Icons.phone_android),
+                decoration: _fieldStyle('Телефон (+7...) или Логин', Icons.phone_android),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _passCtrl,
                 obscureText: _hidePass,
-                style: const TextStyle(color: Colors.white),
-                decoration: _fieldStyle(
-                  "Пароль",
-                  Icons.lock_outline,
-                  suffix: IconButton(
-                    icon: Icon(_hidePass ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 20),
-                    onPressed: () => setState(() => _hidePass = !_hidePass),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 22),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFE2C55),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: _submit,
-                  child: Text(_isRegister ? "Зарегистрироваться" : "Войти", style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextButton.icon(
-                onPressed: _quickDemo,
-                icon: const Icon(Icons.flash_on, color: Color(0xFF00F0FF), size: 18),
-                label: const Text("Быстрый вход (Демо A.B)", style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w600)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+style: const TextStyle(color: Colors.white),
+decoration: _fieldStyle(
+'Пароль',
+Icons.lock_outline,
+suffix: IconButton(
+icon: Icon(_hidePass ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 20),
+onPressed: () => setState(() => _hidePass = !_hidePass),
+),
+),
+),
+const SizedBox(height: 22),
+SizedBox(
+width: double.infinity,
+height: 50,
+child: ElevatedButton(
+style: ElevatedButton.styleFrom(
+backgroundColor: const Color(0xFFFF2466),
+shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+),
+onPressed: _submit,
+child: Text(_isRegister ? 'Зарегистрироваться' : 'Войти', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+),
+),
+const SizedBox(height: 16),
+TextButton.icon(
+onPressed: _openOwnerLoginDialog,
+icon: const Icon(Icons.workspace_premium_rounded, color: Colors.amber, size: 19),
+label: const Text('Вход для владельца платформы', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 13.5)),
+),
+],
+),
+),
+),
+);
+}
 }
