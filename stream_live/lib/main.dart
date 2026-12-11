@@ -166,8 +166,7 @@ class _MainShellState extends State<MainShell> {
       FriendsTab(
         bal: _bal,
         harem: _harem,
-        onBuyHarem: () => buy(0),
-      ),
+        onBuy: (u) {
           if (_bal >= 500) {
             setState(() {
               _bal -= 500;
