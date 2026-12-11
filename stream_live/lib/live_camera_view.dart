@@ -26,7 +26,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.lensIndex != widget.lensIndex) {
-      _initCamera();
+      _initCamera(initialDelay: false);
     }
   }
 
@@ -37,7 +37,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
     if (state == AppLifecycleState.inactive) {
       c.dispose();
     } else if (state == AppLifecycleState.resumed) {
-      _initCamera();
+      _initCamera(initialDelay: false);
     }
   }
 
@@ -49,64 +49,73 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
       await Future.delayed(const Duration(milliseconds: 350));
     }
 
-    for (int attempt = 0; attempt < 3; attempt++) {
-      try {
-        if (!mounted) {
-          _switching = false;
-          return;
-        }
-        if (_cams.isEmpty) {
-          _cams = await availableCameras();
-        }
-        if (_cams.isEmpty) {
-          if (mounted) setState(() => _error = 'Камера не найдена');
-          _switching = false;
-          return;
-        }
-
-        final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-        CameraDescription selected = _cams.first;
-        for (final cam in _cams) {
-          if (cam.lensDirection == targetDir) {
-            selected = cam;
-            break;
-          }
-        }
-
-        final oldCtrl = _ctrl;
-        _ctrl = null;
-        if (mounted) setState(() => _error = null);
-        if (oldCtrl != null) {
-          await oldCtrl.dispose();
-        }
-
-        final nextCtrl = CameraController(
-          selected,
-          ResolutionPreset.medium,
-          enableAudio: false,
-        );
-        await nextCtrl.initialize();
-
-        if (!mounted) {
-          await nextCtrl.dispose();
-          _switching = false;
-          return;
-        }
-        setState(() {
-          _ctrl = nextCtrl;
-          _error = null;
-        });
+    try {
+      if (_cams.isEmpty) {
+        _cams = await availableCameras();
+      }
+      if (_cams.isEmpty) {
+        if (mounted) setState(() => _error = 'Камера не найдена');
         _switching = false;
         return;
-      } catch (e) {
-        if (attempt < 2) {
-          await Future.delayed(const Duration(milliseconds: 400));
-        } else if (mounted) {
-          setState(() => _error = 'Разрешите доступ к камере в настройках телефона');
+      }
+
+      // Освобождаем текущую камеру перед открытием новой
+      final oldCtrl = _ctrl;
+      _ctrl = null;
+      if (mounted) setState(() => _error = null);
+      if (oldCtrl != null) {
+        await oldCtrl.dispose();
+        await Future.delayed(const Duration(milliseconds: 250));
+      }
+
+      final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+      final candidates = _cams.where((c) => c.lensDirection == targetDir).toList();
+      if (candidates.isEmpty) {
+        candidates.addAll(_cams);
+      }
+
+      // Пробуем подходящие модули (если первый back-сенсор вспомогательный — переходим к следующему)
+      for (final cam in candidates) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+          try {
+            if (!mounted) {
+              _switching = false;
+              return;
+            }
+            final nextCtrl = CameraController(
+              cam,
+              ResolutionPreset.high,
+              enableAudio: false,
+            );
+            await nextCtrl.initialize();
+
+            if (!mounted) {
+              await nextCtrl.dispose();
+              _switching = false;
+              return;
+            }
+            setState(() {
+              _ctrl = nextCtrl;
+              _error = null;
+            });
+            _switching = false;
+            return;
+          } catch (_) {
+            await Future.delayed(const Duration(milliseconds: 300));
+          }
         }
       }
+
+      if (mounted) {
+        setState(() => _error = 'Не удалось переключить камеру. Нажмите повторить');
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Разрешите доступ к камере в настройках');
+      }
+    } finally {
+      _switching = false;
     }
-    _switching = false;
   }
 
   @override
@@ -133,7 +142,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
               const SizedBox(height: 14),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black),
-                onPressed: () => _initCamera(),
+                onPressed: () => _initCamera(initialDelay: false),
                 child: const Text('Повторить включение камеры', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -146,18 +155,31 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
       return Container(
         color: const Color(0xFF0E0E12),
         child: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: Color(0xFF00F0FF)),
+              SizedBox(height: 12),
+              Text('Переключение камеры...', style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+            ],
+          ),
         ),
       );
     }
 
-    final mediaSize = MediaQuery.of(context).size;
-    final scale = 1 / (c.value.aspectRatio * mediaSize.aspectRatio);
-    return ClipRect(
-      child: Transform.scale(
-        scale: scale < 1 ? 1 / scale : scale,
-        alignment: Alignment.center,
-        child: Center(child: CameraPreview(c)),
+    final previewSize = c.value.previewSize;
+    final w = previewSize?.height ?? 720.0;
+    final h = previewSize?.width ?? 1280.0;
+
+    return SizedBox.expand(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        clipBehavior: Clip.hardEdge,
+        child: SizedBox(
+          width: w,
+          height: h,
+          child: CameraPreview(c),
+        ),
       ),
     );
   }
