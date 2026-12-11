@@ -1,83 +1,91 @@
+import 'package:flutter/material.dart';
+import 'auth_screen.dart';
+import 'create_screen.dart';
+import 'friends.dart';
+import 'home_tab.dart';
+import 'inbox.dart';
+import 'live_battle_screen.dart';
 import 'platform_revenue.dart';
-import "package:flutter/material.dart";
-import "auth_screen.dart";
-import "cloud_service.dart";
-import "create_screen.dart";
-import "friends.dart";
-import "home_tab.dart";
-import "inbox.dart";
-import "live_battle_screen.dart";
-import "profile.dart";
-import "sl_logo.dart";
+import 'profile.dart';
+import 'sl_logo.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MyApp());
+  try {
+    await UserSession.load();
+    await PlatformRevenue.load();
+  } catch (_) {}
+  runApp(const StreamLiveApp());
 }
 
-class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+class StreamLiveApp extends StatelessWidget {
+  const StreamLiveApp({super.key});
 
   @override
-  State<MyApp> createState() => _MyAppState();
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Stream Live',
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF0B0C10),
+      ),
+      home: const SplashGate(),
+    );
+  }
 }
 
-class _MyAppState extends State<MyApp> {
-  bool _showSplash = true;
+class SplashGate extends StatefulWidget {
+  const SplashGate({super.key});
+
+  @override
+  State<SplashGate> createState() => _SplashGateState();
+}
+
+class _SplashGateState extends State<SplashGate> {
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    _boot();
-  }
-
-  Future<void> _boot() async {
-    try { await UserSession.load(); await PlatformRevenue.load(); } catch (_) {}
-    CloudService.init().catchError((_) {});
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (mounted) setState(() => _showSplash = false);
+    Future.delayed(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _ready = true);
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    Widget screen;
-    if (_showSplash) {
-      screen = const _SplashScreen();
-    } else if (!UserSession.isLoggedIn) {
-      screen = AuthScreen(onSuccess: () => setState(() {}));
-    } else {
-      screen = MainShell(
-        onLogout: () async {
-          await UserSession.logout();
-          setState(() {});
-        },
+    if (!_ready) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0B0C10),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SlNeonLogo(size: 105),
+              SizedBox(height: 16),
+              Text(
+                'Stream Live',
+                style: TextStyle(
+                  color: Color(0xFF00F0FF),
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: "Stream Live",
-      theme: ThemeData(primaryColor: const Color(0xFFFE2C55), useMaterial3: true),
-      home: screen,
-    );
-  }
-}
+    if (!UserSession.isLoggedIn) {
+      return AuthScreen(onSuccess: () => setState(() {}));
+    }
 
-class _SplashScreen extends StatelessWidget {
-  const _SplashScreen();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF0E0E12),
-      body: Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SlNeonLogo(size: 100),
-          SizedBox(height: 18),
-          Text("Stream Live", style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900, letterSpacing: 1.2)),
-        ]),
-      ),
-    );
+    return MainShell(onLogout: () async {
+      await UserSession.logout();
+      if (mounted) setState(() {});
+    });
   }
 }
 
@@ -90,62 +98,89 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int _tab = 4;
-  int _bal = 1000;
+  int _tab = 0; // 0 = Лента, 1 = Люди, 2 = Чаты, 3 = Кабинет
+  bool _navExpanded = false; // Выдвижная нижняя панель навигации
   bool _isLive = false;
-  String _liveTitle = "Эфир A.B";
+  String _liveTitle = 'Прямой эфир Stream Live';
+  int _bal = 1000;
 
   final List<Map<String, dynamic>> _harem = [
-    {"name": "@alina_kz", "role": "Главная"},
+    {'name': '@shaxhnoza_live', 'role': 'Главная 👑', 'age': '22', 'city': 'Алматы'},
   ];
 
   final List<Map<String, dynamic>> _posts = [
-    {"author": "@a.babashov", "desc": "Первый эфир в Stream Live 🔥", "views": "1.2K", "pin": true, "color": const Color(0xFF3E2723)},
-    {"author": "@a.babashov", "desc": "Ночной Алматы ✨", "views": "845", "pin": false, "color": const Color(0xFF1A237E)},
-    {"author": "@a.babashov", "desc": "Новый рекорд в PK-батле 🏆", "views": "2.4K", "pin": false, "color": const Color(0xFF4A148C)},
+    {
+      'author': '@Lord',
+      'desc': 'Первый эфир в Stream Live 🔥',
+      'views': '1,2 тыс.',
+      'pin': true,
+      'color': const Color(0xFF1A237E),
+      'videoPath': null,
+    },
+    {
+      'author': '@Lord',
+      'desc': 'Ночной Алматы 🌃✨',
+      'views': '845',
+      'pin': false,
+      'color': const Color(0xFF311B92),
+      'videoPath': null,
+    },
   ];
 
-  void _addBal([int amount = 1000]) {
-    setState(() => _bal += amount);
+  void _addBal([int delta = 1000]) {
+    setState(() => _bal = (_bal + delta).clamp(0, 999999999));
   }
 
-  void _onPublish(String title, bool isPost, {String? videoPath}) {
-    final cleanTitle = title.isEmpty ? "Эфир ${UserSession.displayName}" : title;
+  void _onPublish(String title, bool isPost) {
     if (isPost) {
       setState(() {
         _posts.insert(0, {
-          "author": UserSession.username,
-          "desc": cleanTitle,
-          "views": "1",
-          "pin": false,
-          "color": const Color(0xFF004D40), "videoPath": videoPath,
+          'author': UserSession.username,
+          'desc': title.isEmpty ? 'Новый пост ✨' : title,
+          'views': '1',
+          'pin': false,
+          'color': const Color(0xFF004D40),
+          'videoPath': null,
         });
-        _tab = 4;
+        _tab = 3;
       });
     } else {
       setState(() {
-        _liveTitle = cleanTitle;
+        _liveTitle = title.isEmpty ? 'Прямой эфир ${UserSession.displayName}' : title;
         _isLive = true;
       });
     }
   }
 
-  Widget _navBtn(int idx, IconData icon, String label) {
+  Widget _navItem(int idx, IconData icon, String label) {
     final active = _tab == idx;
     return GestureDetector(
-      onTap: () => setState(() => _tab = idx),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, color: active ? const Color(0xFF00F0FF) : Colors.white54, size: 22),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            color: active ? Colors.white : Colors.white54,
-            fontSize: 10,
-            fontWeight: active ? FontWeight.bold : FontWeight.normal,
-          ),
+      onTap: () => setState(() {
+        _tab = idx;
+        _navExpanded = false; // Автоматически сворачиваем после выбора
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: active ? const Color(0xFF00F0FF) : Colors.white60,
+              size: 22,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(
+                color: active ? const Color(0xFF00F0FF) : Colors.white60,
+                fontSize: 10,
+                fontWeight: active ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          ],
         ),
-      ]),
+      ),
     );
   }
 
@@ -154,9 +189,8 @@ class _MainShellState extends State<MainShell> {
     if (_isLive) {
       return LiveBattleScreen(
         title: _liveTitle,
-        hostName: UserSession.username,
         bal: _bal,
-        onSpend: (cost) => setState(() => _bal -= cost),
+        onSpend: (cost) => setState(() => _bal = (_bal - cost).clamp(0, 999999999)),
         onClose: () => setState(() => _isLive = false),
       );
     }
@@ -170,17 +204,11 @@ class _MainShellState extends State<MainShell> {
           if (_bal >= 500) {
             setState(() {
               _bal -= 500;
-              PlatformRevenue.recordTransaction(title: 'Покупка в Гареме', totalNeon: 500);
-              _harem.add({"name": "Участник #${_harem.length + 1}", "role": "В гареме"});
+              _harem.add({'name': 'Участник #${_harem.length + 1}', 'role': 'В гареме'});
             });
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Недостаточно ₸! Пополните баланс в Профиле.")),
-            );
           }
         },
       ),
-      const SizedBox.shrink(),
       const InboxTab(),
       ProfileTab(
         bal: _bal,
@@ -191,42 +219,139 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
+    final initials = UserSession.displayName.length >= 2
+        ? UserSession.displayName.substring(0, 2).toUpperCase()
+        : UserSession.displayName.toUpperCase();
+
     return Scaffold(
       backgroundColor: const Color(0xFF0B0C10),
-      extendBody: true,
-      body: pages[_tab],
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xFF141620).withOpacity(0.96),
-            borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: Colors.white12),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.6), blurRadius: 18)],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _navBtn(0, Icons.home_rounded, "Лента"),
-              _navBtn(1, Icons.people_alt_outlined, "Люди"),
-              GestureDetector(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => CreateScreen(onPublish: _onPublish)),
+      body: Stack(
+        children: [
+          IndexedStack(index: _tab, children: pages),
+          // Плавающая нижняя выдвижная панель навигации, скрывающаяся в значок профиля
+          Positioned(
+            right: 12,
+            left: _navExpanded ? 12 : null,
+            bottom: 14,
+            child: SafeArea(
+              top: false,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
+                padding: EdgeInsets.symmetric(
+                  horizontal: _navExpanded ? 10 : 4,
+                  vertical: _navExpanded ? 6 : 4,
                 ),
-                child: const Column(mainAxisSize: MainAxisSize.min, children: [
-                  SlNeonLogo(size: 42),
-                  SizedBox(height: 2),
-                  Text("Эфир", style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                ]),
-              ),
-              _navBtn(3, Icons.chat_bubble_outline_rounded, "Чаты"),
-              _navBtn(4, Icons.person_outline_rounded, "Кабинет"),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+                decoration: BoxDecoration(
+                  color: const Color(0xFF12141E).withOpacity(0.92),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: const Color(0xFF00F0FF).withOpacity(0.55),
+                    width: 1.2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF00F0FF).withOpacity(0.22),
+                      blurRadius: 16,
+                    ),
+                    BoxShadow(
+                      color: const Color(0xFFFF2466).withOpacity(0.22),
+                      blurRadius: 16,
+                    ),
+                  ],
+                ),
+                child: _navExpanded
+                    ? Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _navItem(0, Icons.home_rounded, 'Лента'),
+                          _navItem(1, Icons.people_alt_rounded, 'Люди'),
+                          // Центральная кнопка SL Эфир
+                          GestureDetector(
+                            onTap: () {
+                              setState(() => _navExpanded = false);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (ctx) => CreateScreen(onPublish: _onPublish),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF00F0FF), Color(0xFFFF2466)],
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.sensors_rounded, color: Colors.white, size: 17),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'SL Эфир',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          _navItem(2, Icons.chat_bubble_rounded, 'Чаты'),
+                          _navItem(3, Icons.person_rounded, 'Кабинет'),
+                          // Кнопка свернуть панель обратно в иконку профиля
+                          GestureDetector(
+                            onTap: () => setState(() => _navExpanded = false),
+                            child: Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+color: Colors.white.withOpacity(0.08),
+shape: BoxShape.circle,
+),
+child: const Icon(Icons.close_rounded, color: Colors.white70, size: 18),
+),
+),
+],
+)
+: GestureDetector(
+onTap: () => setState(() => _navExpanded = true),
+child: Row(
+mainAxisSize: MainAxisSize.min,
+children: [
+Container(
+padding: const EdgeInsets.all(2),
+decoration: const BoxDecoration(
+shape: BoxShape.circle,
+gradient: LinearGradient(
+colors: [Color(0xFF00F0FF), Color(0xFFFF2466)],
+),
+),
+child: CircleAvatar(
+radius: 20,
+backgroundColor: const Color(0xFF0E1017),
+child: Text(
+initials,
+style: const TextStyle(
+color: Colors.white,
+fontWeight: FontWeight.w900,
+fontSize: 13,
+),
+),
+),
+),
+],
+),
+),
+),
+),
+),
+],
+),
+);
+}
 }
