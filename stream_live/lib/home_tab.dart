@@ -145,7 +145,7 @@ class _HomeTabState extends State<HomeTab> {
                             const SizedBox(height: 4),
                             Text(v['desc'], style: const TextStyle(color: Colors.white, fontSize: 13, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
                           ])),
-                          Padding(padding: const EdgeInsets.only(bottom: 68), child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                             GestureDetector(
                               onTap: () { if (v['live'] == true) setState(() => _watchingOthersLive = true); },
                               child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                             _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFF2466) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
                             _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
                             _sideBtn(Icons.bookmark, v['saves']),
-                            _sideBtn(Icons.reply, v['shares']),]),]),
+                            _sideBtn(Icons.reply, v['shares']), const SizedBox(height: 68),]),]),
                           ]),
                         ]),
                       ),
