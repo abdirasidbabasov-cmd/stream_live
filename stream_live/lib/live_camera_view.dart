@@ -45,7 +45,6 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
     if (_switching) return;
     _switching = true;
 
-    // Даём предыдущему экрану 350 мс полностью освободить камеру Android
     if (initialDelay) {
       await Future.delayed(const Duration(milliseconds: 350));
     }
@@ -60,7 +59,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
           _cams = await availableCameras();
         }
         if (_cams.isEmpty) {
-          if (mounted) setState(() => _error = 'Камера не найдена на устройстве');
+          if (mounted) setState(() => _error = 'Камера не найдена');
           _switching = false;
           return;
         }
@@ -85,7 +84,6 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
           selected,
           ResolutionPreset.medium,
           enableAudio: false,
-          imageFormatGroup: ImageFormatGroup.jpeg,
         );
         await nextCtrl.initialize();
 
@@ -99,10 +97,9 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
           _error = null;
         });
         _switching = false;
-        return; // Успешно открыли камеру
+        return;
       } catch (e) {
         if (attempt < 2) {
-          // Если камера ещё занята предыдущим экраном — тихо ждём 400 мс и пробуем снова
           await Future.delayed(const Duration(milliseconds: 400));
         } else if (mounted) {
           setState(() => _error = 'Разрешите доступ к камере в настройках телефона');
@@ -149,29 +146,18 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
       return Container(
         color: const Color(0xFF0E0E12),
         child: const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircularProgressIndicator(color: Color(0xFF00F0FF)),
-              SizedBox(height: 12),
-              Text('Запуск камеры...', style: TextStyle(color: Colors.white54, fontSize: 12.5)),
-            ],
-          ),
+          child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
         ),
       );
     }
 
-    final size = c.value.previewSize;
+    final mediaSize = MediaQuery.of(context).size;
+    final scale = 1 / (c.value.aspectRatio * mediaSize.aspectRatio);
     return ClipRect(
-      child: SizedBox.expand(
-        child: FittedBox(
-          fit: BoxFit.cover,
-          child: SizedBox(
-            width: size?.height ?? 720,
-            height: size?.width ?? 1280,
-            child: CameraPreview(c),
-          ),
-        ),
+      child: Transform.scale(
+        scale: scale < 1 ? 1 / scale : scale,
+        alignment: Alignment.center,
+        child: Center(child: CameraPreview(c)),
       ),
     );
   }
