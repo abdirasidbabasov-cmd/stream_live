@@ -59,8 +59,8 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   Future<void> _startLiveKit() async {
     try {
       // Освобождаем локальный предпросмотр, чтобы LiveKit забрал камеру и микрофон
-      await SharedCamera.ctrl?.dispose();
-      SharedCamera.ctrl = null;
+      await LiveCameraView.ctrl?.dispose();
+      LiveCameraView.ctrl = null;
       const roomName = 'ab_main_live';
       final room = await LiveKitService.connectRoom(
         roomName: roomName,
