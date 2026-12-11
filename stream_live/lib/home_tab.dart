@@ -12,7 +12,7 @@ class HomeTab extends StatefulWidget {
 }
 
 class _HomeTabState extends State<HomeTab> {
-  int _topTab = 1; // 0 = Подписки, 1 = Рекомендации
+  int _topTab = 1;
   bool _watchingOthersLive = false;
   bool _searching = false;
   final _searchCtrl = TextEditingController();
@@ -158,7 +158,8 @@ class _HomeTabState extends State<HomeTab> {
                             _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFF2466) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
                             _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
                             _sideBtn(Icons.bookmark, v['saves']),
-                            _sideBtn(Icons.reply, v['shares']), const SizedBox(height: 68),]),]),
+                            _sideBtn(Icons.reply, v['shares']),
+                            const SizedBox(height: 68),
                           ]),
                         ]),
                       ),
@@ -167,7 +168,6 @@ class _HomeTabState extends State<HomeTab> {
                 );
               },
             ),
-          // Компактная верхняя панель поверх полноэкранного видео
           Positioned(
             top: 0,
             left: 0,
@@ -178,7 +178,6 @@ class _HomeTabState extends State<HomeTab> {
                 padding: const EdgeInsets.fromLTRB(14, 8, 14, 4),
                 child: Row(
                   children: [
-                    // Левый верхний угол: LIVE
                     GestureDetector(
                       onTap: () => setState(() => _watchingOthersLive = true),
                       child: Container(
@@ -196,7 +195,6 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    // По центру: Подписки | Рекомендации (или строка поиска)
                     Expanded(
                       child: _searching
                           ? Container(
@@ -205,10 +203,10 @@ class _HomeTabState extends State<HomeTab> {
                               decoration: BoxDecoration(
                                 color: Colors.black.withOpacity(0.7),
                                 borderRadius: BorderRadius.circular(18),
-border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.6)),
-),
-child: TextField(
-controller: _searchCtrl,
+                                border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.6)),
+                              ),
+                              child: TextField(
+                                controller: _searchCtrl,
 autofocus: true,
 onChanged: (val) => setState(() {}),
 style: const TextStyle(color: Colors.white, fontSize: 13),
@@ -231,7 +229,6 @@ _topTabItem(1, 'Рекомендации'),
 ),
 ),
 const SizedBox(width: 8),
-// Правый верхний угол: Поиск видео и людей
 GestureDetector(
 onTap: () => setState(() {
 _searching = !_searching;
