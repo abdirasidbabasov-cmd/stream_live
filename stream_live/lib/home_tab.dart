@@ -158,7 +158,7 @@ class _HomeTabState extends State<HomeTab> {
                             _sideBtn(Icons.favorite, v['likes'], color: v['liked'] ? const Color(0xFFFF2466) : Colors.white, onTap: () => setState(() => v['liked'] = !v['liked'])),
                             _sideBtn(Icons.chat_bubble, cCount, onTap: () => openCommentsSheet(context, v, () => setState(() {}))),
                             _sideBtn(Icons.bookmark, v['saves']),
-                            _sideBtn(Icons.reply, v['shares']),]),
+                            _sideBtn(Icons.reply, v['shares']),]),]),
                           ]),
                         ]),
                       ),
