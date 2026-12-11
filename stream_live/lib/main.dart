@@ -171,7 +171,7 @@ class _MainShellState extends State<MainShell> {
             setState(() {
               _bal -= 500;
               PlatformRevenue.recordTransaction(title: 'Покупка в Гареме', totalNeon: 500);
-              _harem.add({"name": "Участник #$u", "role": "В гареме"});
+              _harem.add({"name": "Участник #${_harem.length + 1}", "role": "В гареме"});
             });
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
