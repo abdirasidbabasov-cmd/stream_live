@@ -19,7 +19,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initCamera();
+    _initCamera(initialDelay: true);
   }
 
   @override
@@ -41,57 +41,75 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
     }
   }
 
-  Future<void> _initCamera() async {
+  Future<void> _initCamera({bool initialDelay = false}) async {
     if (_switching) return;
     _switching = true;
-    try {
-      if (_cams.isEmpty) {
-        _cams = await availableCameras();
-      }
-      if (_cams.isEmpty) {
-        if (mounted) setState(() => _error = 'Камера не найдена на устройстве');
-        _switching = false;
-        return;
-      }
 
-      // Ищем именно фронтальную камеру при lensIndex == 1, или заднюю при lensIndex == 0
-      final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-      CameraDescription selected = _cams.first;
-      for (final cam in _cams) {
-        if (cam.lensDirection == targetDir) {
-          selected = cam;
-          break;
+    // Даём предыдущему экрану 350 мс полностью освободить камеру Android
+    if (initialDelay) {
+      await Future.delayed(const Duration(milliseconds: 350));
+    }
+
+    for (int attempt = 0; attempt < 3; attempt++) {
+      try {
+        if (!mounted) {
+          _switching = false;
+          return;
+        }
+        if (_cams.isEmpty) {
+          _cams = await availableCameras();
+        }
+        if (_cams.isEmpty) {
+          if (mounted) setState(() => _error = 'Камера не найдена на устройстве');
+          _switching = false;
+          return;
+        }
+
+        final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+        CameraDescription selected = _cams.first;
+        for (final cam in _cams) {
+          if (cam.lensDirection == targetDir) {
+            selected = cam;
+            break;
+          }
+        }
+
+        final oldCtrl = _ctrl;
+        _ctrl = null;
+        if (mounted) setState(() => _error = null);
+        if (oldCtrl != null) {
+          await oldCtrl.dispose();
+        }
+
+        final nextCtrl = CameraController(
+          selected,
+          ResolutionPreset.medium,
+          enableAudio: false,
+          imageFormatGroup: ImageFormatGroup.jpeg,
+        );
+        await nextCtrl.initialize();
+
+        if (!mounted) {
+          await nextCtrl.dispose();
+          _switching = false;
+          return;
+        }
+        setState(() {
+          _ctrl = nextCtrl;
+          _error = null;
+        });
+        _switching = false;
+        return; // Успешно открыли камеру
+      } catch (e) {
+        if (attempt < 2) {
+          // Если камера ещё занята предыдущим экраном — тихо ждём 400 мс и пробуем снова
+          await Future.delayed(const Duration(milliseconds: 400));
+        } else if (mounted) {
+          setState(() => _error = 'Разрешите доступ к камере в настройках телефона');
         }
       }
-
-      final oldCtrl = _ctrl;
-      _ctrl = null;
-      if (mounted) setState(() => _error = null);
-      if (oldCtrl != null) {
-        await oldCtrl.dispose();
-      }
-
-      final nextCtrl = CameraController(
-        selected,
-        ResolutionPreset.medium,
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.jpeg,
-      );
-      await nextCtrl.initialize();
-
-      if (!mounted) {
-        await nextCtrl.dispose();
-        _switching = false;
-        return;
-      }
-      setState(() => _ctrl = nextCtrl);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _error = 'Разрешите доступ к камере в настройках телефона');
-      }
-    } finally {
-      _switching = false;
     }
+    _switching = false;
   }
 
   @override
@@ -118,7 +136,7 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
               const SizedBox(height: 14),
               ElevatedButton(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black),
-                onPressed: _initCamera,
+                onPressed: () => _initCamera(),
                 child: const Text('Повторить включение камеры', style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -131,7 +149,14 @@ class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObse
       return Container(
         color: const Color(0xFF0E0E12),
         child: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(color: Color(0xFF00F0FF)),
+              SizedBox(height: 12),
+              Text('Запуск камеры...', style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+            ],
+          ),
         ),
       );
     }
