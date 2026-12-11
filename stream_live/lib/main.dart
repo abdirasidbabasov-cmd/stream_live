@@ -165,8 +165,8 @@ class _MainShellState extends State<MainShell> {
       HomeTab(extraPosts: _posts),
       FriendsTab(
         bal: _bal,
-        users: _harem,
-        onBuy: (u) {
+        harem: _harem,
+        onBuyHarem: () => _buy(0),
           if (_bal >= 500) {
             setState(() {
               _bal -= 500;
