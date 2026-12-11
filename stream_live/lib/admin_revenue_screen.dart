@@ -221,7 +221,7 @@ borderRadius: BorderRadius.circular(20),
 border: Border.all(color: Colors.amber.withOpacity(0.55)),
 ),
 child: Column(children: [
-const Text('Фонд комиссии Stream Live (20%)', style: TextStyle(color: Colors.amber, fontSize: 13, fontWeight: FontWeight.bold)),
+const Text('Фонд комиссии Stream Live (30%)', style: TextStyle(color: Colors.amber, fontSize: 13, fontWeight: FontWeight.bold)),
 const SizedBox(height: 8),
 Text('$neon ⚡ NEON', style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w900)),
 const SizedBox(height: 4),

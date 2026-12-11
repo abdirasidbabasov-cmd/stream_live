@@ -3,8 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class PlatformRevenue {
   static int totalCommissionNeon = 140;
   static final List<Map<String, String>> ledger = [
-    {'source': 'Комиссия с покупки в Гареме (20%)', 'amount': '+100 ⚡ NEON', 'kzt': '+500 ₸', 'time': 'Сегодня'},
-    {'source': 'Комиссия с подарка в эфире (20%)', 'amount': '+40 ⚡ NEON', 'kzt': '+200 ₸', 'time': 'Вчера'},
+    {'source': 'Комиссия с покупки в Гареме (30%)', 'amount': '+100 ⚡ NEON', 'kzt': '+500 ₸', 'time': 'Сегодня'},
+    {'source': 'Комиссия с подарка в эфире (30%)', 'amount': '+40 ⚡ NEON', 'kzt': '+200 ₸', 'time': 'Вчера'},
   ];
 
   static Future<void> load() async {
@@ -16,11 +16,11 @@ class PlatformRevenue {
     required String title,
     required int totalNeon,
   }) async {
-    final fee = (totalNeon * 0.20).round();
+    final fee = (totalNeon * 0.30).round();
     final authorShare = totalNeon - fee;
     totalCommissionNeon += fee;
     ledger.insert(0, {
-      'source': '$title (20% от $totalNeon NEON)',
+      'source': '$title (30% от $totalNeon NEON)',
       'amount': '+$fee ⚡ NEON',
       'kzt': '+${fee * 5} ₸',
       'time': 'Только что',

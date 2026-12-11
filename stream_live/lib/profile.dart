@@ -111,7 +111,7 @@ class _ProfileTabState extends State<ProfileTab> {
           if (UserSession.isOwner)
             ListTile(
               leading: const Icon(Icons.workspace_premium_rounded, color: Colors.amber),
-              title: const Text('Доход платформы (20%)', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+              title: const Text('Доход платформы (30%)', style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
               trailing: Text('${PlatformRevenue.totalCommissionNeon} ⚡ >', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
               onTap: () {
                 Navigator.pop(context);
