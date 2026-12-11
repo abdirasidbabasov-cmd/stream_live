@@ -1,180 +1,153 @@
-import 'dart:ui';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
-
-class SharedCamera {
-  static CameraController? ctrl;
-  static List<CameraDescription>? cams;
-  static bool permGranted = false;
-  static int currentLens = 1; // 1 = передняя, 0 = задняя
-  static bool isSwitching = false;
-  static String? error;
-  static final List<VoidCallback> _listeners = [];
-
-  static void addListener(VoidCallback cb) => _listeners.add(cb);
-  static void removeListener(VoidCallback cb) => _listeners.remove(cb);
-  static void _notify() {
-    for (final cb in List<VoidCallback>.from(_listeners)) {
-      cb();
-    }
-  }
-
-  static CameraDescription _pickCam(int lens) {
-    final dir = lens == 1 ? CameraLensDirection.front : CameraLensDirection.back;
-    return cams!.firstWhere((c) => c.lensDirection == dir, orElse: () => cams!.first);
-  }
-
-  static Future<void> ensureStarted(int lens) async {
-    if (isSwitching) return;
-    if (ctrl != null && ctrl!.value.isInitialized && currentLens == lens) {
-      return;
-    }
-
-    isSwitching = true;
-    error = null;
-    currentLens = lens;
-    _notify(); // Сразу включаем плавное размытие поверх экрана
-
-    try {
-      if (!permGranted) {
-        final st = await Permission.camera.request();
-        permGranted = st.isGranted;
-        if (!permGranted) {
-          error = 'Нет доступа к камере';
-          return;
-        }
-      }
-
-      cams ??= await availableCameras();
-      if (cams!.isEmpty) {
-        error = 'Камера не найдена';
-        return;
-      }
-
-      final targetCam = _pickCam(lens);
-
-      if (ctrl != null && ctrl!.value.isInitialized) {
-        try {
-          await ctrl!.setDescription(targetCam);
-          return;
-        } catch (_) {}
-      }
-
-      final old = ctrl;
-      ctrl = null;
-      _notify();
-      await old?.dispose();
-
-      final next = CameraController(targetCam, ResolutionPreset.low, enableAudio: false);
-      await next.initialize();
-      ctrl = next;
-    } catch (e) {
-      error = 'Ошибка: $e';
-    } finally {
-      isSwitching = false;
-      _notify(); // Плавно убираем размытие, показывая новую камеру
-    }
-  }
-}
 
 class LiveCameraView extends StatefulWidget {
-  final int lensIndex;
-  final Color? filterTint;
-  const LiveCameraView({super.key, this.lensIndex = 1, this.filterTint});
+  final int lensIndex; // 1 = передняя (front), 0 = задняя (back)
+  const LiveCameraView({super.key, this.lensIndex = 1});
 
   @override
   State<LiveCameraView> createState() => _LiveCameraViewState();
 }
 
-class _LiveCameraViewState extends State<LiveCameraView> {
-  void _onCamChanged() {
-    if (mounted) setState(() {});
-  }
+class _LiveCameraViewState extends State<LiveCameraView> with WidgetsBindingObserver {
+  CameraController? _ctrl;
+  List<CameraDescription> _cams = [];
+  String? _error;
+  bool _switching = false;
 
   @override
   void initState() {
     super.initState();
-    SharedCamera.addListener(_onCamChanged);
-    SharedCamera.ensureStarted(widget.lensIndex);
+    WidgetsBinding.instance.addObserver(this);
+    _initCamera();
   }
 
   @override
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.lensIndex != widget.lensIndex) {
-      SharedCamera.ensureStarted(widget.lensIndex);
+      _initCamera();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final c = _ctrl;
+    if (c == null || !c.value.isInitialized) return;
+    if (state == AppLifecycleState.inactive) {
+      c.dispose();
+    } else if (state == AppLifecycleState.resumed) {
+      _initCamera();
+    }
+  }
+
+  Future<void> _initCamera() async {
+    if (_switching) return;
+    _switching = true;
+    try {
+      if (_cams.isEmpty) {
+        _cams = await availableCameras();
+      }
+      if (_cams.isEmpty) {
+        if (mounted) setState(() => _error = 'Камера не найдена на устройстве');
+        _switching = false;
+        return;
+      }
+
+      // Ищем именно фронтальную камеру при lensIndex == 1, или заднюю при lensIndex == 0
+      final targetDir = widget.lensIndex == 1 ? CameraLensDirection.front : CameraLensDirection.back;
+      CameraDescription selected = _cams.first;
+      for (final cam in _cams) {
+        if (cam.lensDirection == targetDir) {
+          selected = cam;
+          break;
+        }
+      }
+
+      final oldCtrl = _ctrl;
+      _ctrl = null;
+      if (mounted) setState(() => _error = null);
+      if (oldCtrl != null) {
+        await oldCtrl.dispose();
+      }
+
+      final nextCtrl = CameraController(
+        selected,
+        ResolutionPreset.medium,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.jpeg,
+      );
+      await nextCtrl.initialize();
+
+      if (!mounted) {
+        await nextCtrl.dispose();
+        _switching = false;
+        return;
+      }
+      setState(() => _ctrl = nextCtrl);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = 'Разрешите доступ к камере в настройках телефона');
+      }
+    } finally {
+      _switching = false;
     }
   }
 
   @override
   void dispose() {
-    SharedCamera.removeListener(_onCamChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    _ctrl?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = SharedCamera.ctrl;
-    final switching = SharedCamera.isSwitching;
-
-    if (SharedCamera.error != null) {
+    final c = _ctrl;
+    if (_error != null) {
       return Container(
-        color: const Color(0xFF141416),
+        color: const Color(0xFF0E0E12),
+        padding: const EdgeInsets.all(24),
         child: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(SharedCamera.error!, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFE2C55)),
-              onPressed: () => SharedCamera.ensureStarted(widget.lensIndex),
-              child: const Text('Повторить', style: TextStyle(color: Colors.white)),
-            ),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.videocam_off_rounded, color: Color(0xFFFF2466), size: 48),
+              const SizedBox(height: 12),
+              Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black),
+                onPressed: _initCamera,
+                child: const Text('Повторить включение камеры', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return RepaintBoundary(
-      child: Stack(fit: StackFit.expand, children: [
-        if (c != null && c.value.isInitialized)
-          FittedBox(
-            fit: BoxFit.cover,
-            child: SizedBox(
-              width: c.value.previewSize?.height ?? 480,
-              height: c.value.previewSize?.width ?? 640,
-              child: CameraPreview(c),
-            ),
-          )
-        else
-          Container(color: const Color(0xFF141416)),
-        if (widget.filterTint != null)
-          Container(color: widget.filterTint!.withOpacity(0.28)),
-        // Плавная шторка размытия во время переключения сенсора
-        IgnorePointer(
-          child: AnimatedOpacity(
-            opacity: (switching || c == null || !c.value.isInitialized) ? 1.0 : 0.0,
-            duration: const Duration(milliseconds: 220),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-              child: Container(
-                color: Colors.black.withOpacity(0.35),
-                child: Center(
-                  child: AnimatedRotation(
-                    turns: switching ? 0.5 : 0.0,
-                    duration: const Duration(milliseconds: 350),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
-                      child: const Icon(Icons.flip_camera_ios_outlined, color: Colors.white, size: 32),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+    if (c == null || !c.value.isInitialized) {
+      return Container(
+        color: const Color(0xFF0E0E12),
+        child: const Center(
+          child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
+        ),
+      );
+    }
+
+    final size = c.value.previewSize;
+    return ClipRect(
+      child: SizedBox.expand(
+        child: FittedBox(
+          fit: BoxFit.cover,
+          child: SizedBox(
+            width: size?.height ?? 720,
+            height: size?.width ?? 1280,
+            child: CameraPreview(c),
           ),
         ),
-      ]),
+      ),
     );
   }
 }
