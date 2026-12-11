@@ -209,7 +209,7 @@ Text('Гарем (${widget.harem.length})', style: const TextStyle(color: Color(
 )))),
 const SizedBox(height: 12),
 Padding(
-padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
+padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
 child: GridView.builder(
 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: widget.posts.length,
 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 0.76, crossAxisSpacing: 8, mainAxisSpacing: 8),

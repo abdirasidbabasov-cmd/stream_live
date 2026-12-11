@@ -132,7 +132,7 @@ class _HomeTabState extends State<HomeTab> {
                     children: [
                       if (videoPath != null) LocalVideoPlayer(path: videoPath),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 95, 12, 95),
+                        padding: const EdgeInsets.fromLTRB(16, 95, 12, 24),
                         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                           Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
                             if ((v['headline'] as String).isNotEmpty)

@@ -187,7 +187,7 @@ child: Text(filters[i], style: const TextStyle(color: Colors.white, fontSize: 11
 const SizedBox(height: 8),
 Expanded(
 child: GridView.builder(
-padding: const EdgeInsets.fromLTRB(8, 0, 8, 85),
+padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
 itemCount: list.length,
 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, childAspectRatio: 0.62, crossAxisSpacing: 6, mainAxisSpacing: 6),
 itemBuilder: (ctx, i) {

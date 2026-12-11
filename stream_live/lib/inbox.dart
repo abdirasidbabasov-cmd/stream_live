@@ -569,7 +569,7 @@ Text(s['name'] as String, style: const TextStyle(color: Colors.white70, fontSize
 ),
 Expanded(
 child: ListView(
-padding: const EdgeInsets.only(bottom: 95),
+padding: const EdgeInsets.only(bottom: 14),
 children: [
 _systemCard(Icons.group_add_rounded, const Color(0xFF00F0FF), 'Новые подписчики', '3 человека подписались сегодня'),
 _systemCard(Icons.bolt_rounded, const Color(0xFFFF2466), 'Активность и подарки', 'Наргиз понравилось ваше видео ❤️'),
