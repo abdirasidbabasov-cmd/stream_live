@@ -31,7 +31,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Веду вечерние эфиры и PK-батлы 🔥',
       'live': true,
       'top': true,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFF00796B),
     },
     {
@@ -42,7 +42,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Музыка, авто и ночные стримы 🎶✨',
       'live': false,
       'top': true,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFF880E4F),
     },
     {
@@ -53,7 +53,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Танцы и общение с подписчиками 💃',
       'live': true,
       'top': false,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFF4A148C),
     },
     {
@@ -64,7 +64,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Путешествия и лайфстайл ✈️',
       'live': false,
       'top': false,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFF1565C0),
     },
     {
@@ -75,7 +75,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Юмор, челленджи и розыгрыши 🚀',
       'live': true,
       'top': true,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFF2E7D32),
     },
     {
@@ -86,7 +86,7 @@ class _FriendsTabState extends State<FriendsTab> {
       'bio': 'Люблю кофе и живое общение ☕❤️',
       'live': false,
       'top': true,
-      'price': 500,
+      'photo': 'https://unsplash.com',
       'c': const Color(0xFFD84315),
     },
   ];
@@ -116,17 +116,119 @@ class _FriendsTabState extends State<FriendsTab> {
     }
 
     widget.onBuyHarem();
-    // Заменяем шаблонный элемент, добавленный в main.dart, на реальную выбранную анкету
     if (widget.harem.isNotEmpty) {
       widget.harem.last['name'] = nick;
       widget.harem.last['role'] = 'Фаворит 💎';
       widget.harem.last['age'] = person['age'];
       widget.harem.last['city'] = person['city'];
+      widget.harem.last['photo'] = person['photo'];
     }
     PlatformRevenue.recordTransaction(title: 'Покупка в Гарем ($nick)', totalNeon: cost);
     setState(() {});
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('${person['name']} ($nick) добавлена в ваш Гарем за 500 ⚡ NEON!')),
+    );
+  }
+
+  void _openFullProfile(Map<String, dynamic> person) {
+    final nick = person['nick'] as String;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF141620),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) {
+          final isSub = _followed.contains(nick);
+          final inHarem = widget.harem.any((h) => (h['name'] ?? '').toString().toLowerCase() == nick.toLowerCase());
+          return Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.network(
+                    person['photo'] as String,
+                    height: 210,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      height: 210,
+                      color: person['c'] as Color,
+                      child: Center(
+                        child: Text(
+                          (person['name'] as String).substring(0, 2).toUpperCase(),
+                          style: const TextStyle(color: Colors.white, fontSize: 42, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text('${person['name']}, ${person['age']}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+                    const SizedBox(width: 8),
+                    Text('• ${person['city']}', style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Align(alignment: Alignment.centerLeft, child: Text(nick, style: const TextStyle(color: Colors.white54, fontSize: 12.5))),
+                const SizedBox(height: 8),
+                Align(alignment: Alignment.centerLeft, child: Text(person['bio'] as String, style: const TextStyle(color: Colors.white70, fontSize: 13.5))),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 44,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: isSub ? Colors.white24 : const Color(0xFF00F0FF)),
+                            foregroundColor: isSub ? Colors.white60 : const Color(0xFF00F0FF),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (isSub) {
+                                _followed.remove(nick);
+                              } else {
+                                _followed.add(nick);
+                              }
+                            });
+                            setModal(() {});
+                          },
+                          child: Text(isSub ? 'Вы подписаны' : '+ Подписаться', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: SizedBox(
+                        height: 44,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: inHarem ? Colors.white12 : const Color(0xFFFF2466),
+                            foregroundColor: inHarem ? Colors.white54 : Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          onPressed: inHarem
+                              ? null
+                              : () {
+                                  Navigator.pop(ctx);
+                                  _buyToHarem(person);
+                                },
+                          child: Text(inHarem ? 'В Гареме ❤️' : 'В Гарем • 500 ⚡', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -150,7 +252,6 @@ class _FriendsTabState extends State<FriendsTab> {
       body: SafeArea(
         child: Column(
           children: [
-            // Неоновая верхняя шапка
             Container(
               margin: const EdgeInsets.fromLTRB(10, 6, 10, 10),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -160,195 +261,212 @@ class _FriendsTabState extends State<FriendsTab> {
                 border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.35)),
               ),
               child: Row(children: [
-                const Text('Люди', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(color: const Color(0xFFFF2466).withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
-                  child: Text('${list.length}', style: const TextStyle(color: Color(0xFFFF5277), fontSize: 11.5, fontWeight: FontWeight.bold)),
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1A1D2B),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
-                  ),
-                  child: Row(children: [
-                    const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 16),
-                    const SizedBox(width: 3),
-                    Text('${widget.bal} NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                  ]),
-                ),
-              ]),
-            ),
-            // Поле поиска
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: TextField(
-                controller: _searchCtrl,
-                onChanged: (val) => setState(() {}),
-                style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                decoration: InputDecoration(
-                  hintText: 'Поиск людей по имени, нику или городу...',
-                  hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF00F0FF), size: 20),
-                  suffixIcon: q.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
-                          onPressed: () => setState(() => _searchCtrl.clear()),
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: const Color(0xFF141622),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Капсулы фильтров
-            SizedBox(
-              height: 36,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                itemCount: filters.length,
-                itemBuilder: (ctx, i) {
-                  final active = _filterIdx == i;
-                  return GestureDetector(
-                    onTap: () => setState(() => _filterIdx = i),
-                    child: Container(
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      decoration: BoxDecoration(
-                        gradient: active ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]) : null,
-                        color: active ? null : const Color(0xFF141622),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: active ? Colors.transparent : Colors.white12),
-                      ),
-                      child: Text(
-                        filters[i],
-                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 10),
-            // Сетка карточек людей (2 колонки)
-            Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 0, 12, 95),
-                itemCount: list.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.72,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                ),
-                itemBuilder: (ctx, i) {
-                  final p = list[i];
-                  final nick = p['nick'] as String;
-                  final isLive = p['live'] == true;
-                  final isSub = _followed.contains(nick);
-                  final inHarem = widget.harem.any((h) => (h['name'] ?? '').toString().toLowerCase() == nick.toLowerCase());
-                  final initials = (p['name'] as String).substring(0, 2).toUpperCase();
-
-                  return Container(
-                    padding: const EdgeInsets.all(11),
-                    decoration: BoxDecoration(
-color: const Color(0xFF141622),
+const Text('Люди', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
+const SizedBox(width: 6),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+decoration: BoxDecoration(color: const Color(0xFFFF2466).withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+child: Text('${list.length}', style: const TextStyle(color: Color(0xFFFF5277), fontSize: 11.5, fontWeight: FontWeight.bold)),
+),
+const Spacer(),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+decoration: BoxDecoration(
+color: const Color(0xFF1A1D2B),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
+),
+child: Row(children: [
+const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 16),
+const SizedBox(width: 3),
+Text('${widget.bal} NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+]),
+),
+]),
+),
+Padding(
+padding: const EdgeInsets.symmetric(horizontal: 10),
+child: TextField(
+controller: _searchCtrl,
+onChanged: (val) => setState(() {}),
+style: const TextStyle(color: Colors.white, fontSize: 13.5),
+decoration: InputDecoration(
+hintText: 'Поиск по имени, нику или городу...',
+hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF00F0FF), size: 20),
+suffixIcon: q.isNotEmpty
+? IconButton(
+icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 18),
+onPressed: () => setState(() => _searchCtrl.clear()),
+)
+: null,
+filled: true,
+fillColor: const Color(0xFF141622),
+contentPadding: const EdgeInsets.symmetric(vertical: 10),
+border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+),
+),
+),
+const SizedBox(height: 8),
+SizedBox(
+height: 34,
+child: ListView.builder(
+scrollDirection: Axis.horizontal,
+padding: const EdgeInsets.symmetric(horizontal: 10),
+itemCount: filters.length,
+itemBuilder: (ctx, i) {
+final active = _filterIdx == i;
+return GestureDetector(
+onTap: () => setState(() => _filterIdx = i),
+child: Container(
+margin: const EdgeInsets.only(right: 8),
+padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+decoration: BoxDecoration(
+gradient: active ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]) : null,
+color: active ? null : const Color(0xFF141622),
 borderRadius: BorderRadius.circular(18),
+border: Border.all(color: active ? Colors.transparent : Colors.white12),
+),
+child: Text(filters[i], style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold)),
+),
+);
+},
+),
+),
+const SizedBox(height: 8),
+// Сетка анкет на 3 колонки с фото на всю ячейку
+Expanded(
+child: GridView.builder(
+padding: const EdgeInsets.fromLTRB(8, 0, 8, 85),
+itemCount: list.length,
+gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+crossAxisCount: 3,
+childAspectRatio: 0.62,
+crossAxisSpacing: 6,
+mainAxisSpacing: 6,
+),
+itemBuilder: (ctx, i) {
+final p = list[i];
+final nick = p['nick'] as String;
+final isLive = p['live'] == true;
+final inHarem = widget.harem.any((h) => (h['name'] ?? '').toString().toLowerCase() == nick.toLowerCase());
+final initials = (p['name'] as String).substring(0, 2).toUpperCase();
+return GestureDetector(
+onTap: () => openFullProfile(p),
+child: Container(
+decoration: BoxDecoration(
+borderRadius: BorderRadius.circular(14),
 border: Border.all(
-color: isLive ? const Color(0xFFFF2466).withOpacity(0.65) : const Color(0xFF00F0FF).withOpacity(0.28),
+color: isLive ? const Color(0xFFFF2466) : const Color(0xFF00F0FF).withOpacity(0.45),
 width: 1.2,
 ),
 ),
-child: Column(
+child: ClipRRect(
+borderRadius: BorderRadius.circular(13),
+child: Stack(
+fit: StackFit.expand,
 children: [
-Row(children: [
+// Фото аватара на всю ячейку сеткиImage.network(
+p['photo'] as String,
+fit: BoxFit.cover,
+errorBuilder: (, __, ___) => Container(
+color: p['c'] as Color,
+child: Center(
+child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+),
+),
+),
+// Тёмный градиент снизу для читаемости текста поверх фото
+Container(
+decoration: BoxDecoration(
+gradient: LinearGradient(
+begin: Alignment.topCenter,
+end: Alignment.bottomCenter,
+colors: [
+Colors.black.withOpacity(0.25),
+Colors.transparent,
+Colors.black.withOpacity(0.88),
+],
+stops: const [0.0, 0.45, 1.0],
+),
+),
+),
+// Верхний бейдж LIVE или точка онлайн
+Positioned(
+top: 6,
+left: 6,
+right: 6,
+child: Row(
+children: [
 if (isLive)
 Container(
-padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(6)),
-child: const Text('• LIVE', style: TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w900)),
+padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(5)),
+child: const Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w900)),
 )
 else
-const Text('В сети', style: TextStyle(color: Color(0xFF00E676), fontSize: 10, fontWeight: FontWeight.w600)),
-const Spacer(),
-Text('${p['city']}, ${p['age']}', style: const TextStyle(color: Colors.white54, fontSize: 10.5)),
-]),
-const SizedBox(height: 8),
 Container(
-padding: const EdgeInsets.all(2.5),
-decoration: const BoxDecoration(
-shape: BoxShape.circle,
-gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-),
-child: CircleAvatar(
-radius: 26,
-backgroundColor: p['c'] as Color,
-child: Text(initials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)),
-),
-),
-const SizedBox(height: 6),
-Text(p['name'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
-Text(nick, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 11)),
-const SizedBox(height: 4),
-Text(
-p['bio'] as String,
-maxLines: 2,
-textAlign: TextAlign.center,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(color: Colors.white60, fontSize: 10.5),
+width: 8,
+height: 8,
+decoration: const BoxDecoration(color: Color(0xFF00E676), shape: BoxShape.circle),
 ),
 const Spacer(),
-// Кнопка Подписаться
-SizedBox(
-width: double.infinity,
-height: 30,
-child: OutlinedButton(
-style: OutlinedButton.styleFrom(
-padding: EdgeInsets.zero,
-side: BorderSide(color: isSub ? Colors.white24 : const Color(0xFF00F0FF)),
-foregroundColor: isSub ? Colors.white60 : const Color(0xFF00F0FF),
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(4)),
+child: Text('${p['age']}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
 ),
-onPressed: () {
-setState(() {
-if (isSub) {
-_followed.remove(nick);
-} else {
-_followed.add(nick);
-}
-});
-},
-child: Text(isSub ? 'Вы подписаны' : '+ Подписаться', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+],
 ),
+),
+// Нижняя информация и кнопка покупки в Гарем
+Positioned(
+left: 6,
+right: 6,
+bottom: 6,
+child: Column(
+crossAxisAlignment: CrossAxisAlignment.start,
+mainAxisSize: MainAxisSize.min,
+children: [
+Text(
+p['name'] as String,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12),
+),
+Text(
+p['city'] as String,
+maxLines: 1,
+overflow: TextOverflow.ellipsis,
+style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 9.5, fontWeight: FontWeight.w600),
 ),
 const SizedBox(height: 5),
-// Кнопка В Гарем (500 NEON)
-SizedBox(
+GestureDetector(
+onTap: inHarem ? null : () => _buyToHarem(p),
+child: Container(
 width: double.infinity,
-height: 31,
-child: ElevatedButton(
-style: ElevatedButton.styleFrom(
-padding: EdgeInsets.zero,
-backgroundColor: inHarem ? Colors.white12 : const Color(0xFFFF2466),
-foregroundColor: inHarem ? Colors.white54 : Colors.white,
-shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+padding: const EdgeInsets.symmetric(vertical: 4),
+decoration: BoxDecoration(
+gradient: inHarem
+? null
+: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
+color: inHarem ? Colors.white24 : null,
+borderRadius: BorderRadius.circular(8),
 ),
-onPressed: inHarem ? null : () => _buyToHarem(p),
+child: Center(
 child: Text(
-inHarem ? 'В вашем Гареме ❤️' : 'В Гарем • 500 ⚡',
-style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900),
+inHarem ? 'В Гареме ❤️' : '+ 500 ⚡',
+style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+),
 ),
 ),
 ),
 ],
+),
+),
+],
+),
+),
 ),
 );
 },
