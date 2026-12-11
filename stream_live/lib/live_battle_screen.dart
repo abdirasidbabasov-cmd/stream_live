@@ -91,7 +91,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     if (_lkConnected && track != null) {
       return VideoTrackRenderer(track, fit: VideoViewFit.cover);
     }
-    return LiveCameraView(lensIndex: _lensIndex);
+    return LiveCameraView(lensIndex: _lensIndex, releaseOnDispose: true);
   }
 
   void _spawnHeart() {

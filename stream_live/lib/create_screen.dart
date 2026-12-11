@@ -156,7 +156,7 @@ class _CreateScreenState extends State<CreateScreen> {
                     children: [
                       IconButton(
                         icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-                        onPressed: () => Navigator.pop(context),
+                        onPressed: () { SharedLiveCamera.release(); Navigator.pop(context); },
                       ),
                       const Spacer(),
                       Container(
