@@ -13,7 +13,7 @@ class CreateScreen extends StatefulWidget {
 class _CreateScreenState extends State<CreateScreen> {
   int _lensIndex = 1;
   int _filterIdx = 0;
-  int _streamType = 1; // 0 = Голосовой чат, 1 = Камера устройства, 2 = Мобильная игра
+  int _streamType = 1;
   bool _showFilters = false;
   bool _beautyOn = false;
   bool _allowComments = true;
@@ -49,7 +49,7 @@ class _CreateScreenState extends State<CreateScreen> {
             ),
             SwitchListTile(
               activeColor: const Color(0xFFFF2466),
-              title: const Text('Принимать подарки (₸)', style: TextStyle(color: Colors.white)),
+              title: const Text('Принимать подарки (NEON)', style: TextStyle(color: Colors.white)),
               value: _allowGifts,
               onChanged: (v) {
                 setModal(() => _allowGifts = v);
@@ -59,7 +59,7 @@ class _CreateScreenState extends State<CreateScreen> {
             ListTile(
               leading: const Icon(Icons.hd_rounded, color: Color(0xFF00F0FF)),
               title: const Text('Качество видео', style: TextStyle(color: Colors.white)),
-              trailing: const Text('1080p HD', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold)),
+              trailing: const Text('1080p HD', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold)),
               onTap: () => Navigator.pop(ctx),
             ),
           ]),
@@ -74,12 +74,12 @@ class _CreateScreenState extends State<CreateScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF161821),
-        title: const Text('Цель трансляции (₸)', style: TextStyle(color: Colors.white)),
+        title: const Text('Цель трансляции (NEON)', style: TextStyle(color: Colors.white)),
         content: TextField(
           controller: c,
           autofocus: true,
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(hintText: 'Например: 5 000 ₸ на микрофон', hintStyle: TextStyle(color: Colors.white38)),
+          decoration: const InputDecoration(hintText: 'Например: 1 000 NEON на эфир', hintStyle: TextStyle(color: Colors.white38)),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Отмена', style: TextStyle(color: Colors.white54))),
@@ -112,14 +112,14 @@ class _CreateScreenState extends State<CreateScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: active ? const Color(0xFF00F0FF) : Colors.white12),
               ),
-              child: Icon(icon, color: active ? const Color(0xFF00F0FF) : Colors.white, size: 21),
+              child: Icon(icon, color: active ? const Color(0xFF00F0FF) : Colors.white, size: 20),
             ),
             const SizedBox(height: 4),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black, blurRadius: 4)]),
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600, shadows: [Shadow(color: Colors.black, blurRadius: 4)]),
             ),
           ],
         ),
@@ -149,7 +149,6 @@ class _CreateScreenState extends State<CreateScreen> {
           SafeArea(
             child: Column(
               children: [
-                // Верхняя панель: закрыть, прогресс/награды, режим
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Row(
@@ -167,9 +166,9 @@ class _CreateScreenState extends State<CreateScreen> {
                           border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
                         ),
                         child: const Row(children: [
-                          Icon(Icons.monetization_on_rounded, color: Colors.amber, size: 16),
+                          Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 16),
                           SizedBox(width: 5),
-                          Text('Бонусы эфира ₸', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                          Text('Бонусы эфира NEON', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
                         ]),
                       ),
                       const Spacer(),
@@ -182,7 +181,6 @@ class _CreateScreenState extends State<CreateScreen> {
                   ),
                 ),
                 const Spacer(),
-                // Если нажали "Эффекты" — показываем полосу 7 фильтров
                 if (_showFilters)
                   Container(
                     height: 44,
@@ -210,29 +208,18 @@ class _CreateScreenState extends State<CreateScreen> {
                       },
                     ),
                   ),
-                // Панель подготовки эфира в 2 ряда (как на макете)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Column(children: [
-                    Row(children: [
-                      _toolBtn(Icons.flip_camera_ios_outlined, 'Повернуть', onTap: () => setState(() => _lensIndex = _lensIndex == 1 ? 0 : 1)),
-                      _toolBtn(Icons.auto_fix_high_rounded, 'Улучшение', active: _beautyOn, onTap: () => setState(() => _beautyOn = !_beautyOn)),
-                      _toolBtn(Icons.face_retouching_natural_rounded, 'Эффекты', active: _showFilters || _filterIdx > 0, onTap: () => setState(() => _showFilters = !_showFilters)),
-                      _toolBtn(Icons.settings_outlined, 'Настройки', onTap: _openSettingsSheet),
-                      _toolBtn(Icons.cast_connected_rounded, 'Трансляция', onTap: _openSettingsSheet),
-                    ]),
-const SizedBox(height: 12),
-Row(children: [
-_toolBtn(Icons.bolt_rounded, 'Сервис+', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Сервис+ продвижения эфира готов к запуску')))),
-_toolBtn(Icons.favorite_border_rounded, 'Фан-клуб', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Фан-клуб и Гарем активны в эфире')))),
-_toolBtn(Icons.sports_kabaddi_rounded, 'PK-батл', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PK-батл 1 на 1 включится сразу после старта')))),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Row(children: [
+                    _toolBtn(Icons.flip_camera_ios_outlined, 'Повернуть', onTap: () => setState(() => _lensIndex = _lensIndex == 1 ? 0 : 1)),
+                    _toolBtn(Icons.auto_fix_high_rounded, 'Улучшение', active: _beautyOn, onTap: () => setState(() => _beautyOn = !_beautyOn)),
+                    _toolBtn(Icons.face_retouching_natural_rounded, 'Эффекты', active: _showFilters || _filterIdx > 0, onTap: () => setState(() => _showFilters = !_showFilters)),
+                    _toolBtn(Icons.settings_outlined, 'Настройки', onTap: _openSettingsSheet),
+                    _toolBtn(Icons.shield_rounded, 'Клан', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Клан Stream Live активен в эфире')))),
 _toolBtn(Icons.reply_rounded, 'Поделиться', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ссылка на эфир скопирована')))),
-_toolBtn(Icons.local_fire_department_rounded, 'Продвижение', onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Буст эфира в топ рекомендаций')))),
-]),
 ]),
 ),
 const SizedBox(height: 14),
-// Поле названия эфира + Цель трансляции
 Container(
 margin: const EdgeInsets.symmetric(horizontal: 14),
 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -278,7 +265,6 @@ Text(_goalText, style: const TextStyle(color: Colors.white, fontSize: 11, fontWe
 ]),
 ),
 const SizedBox(height: 12),
-// Большая кнопка "Начать эфир"
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 14),
 child: SizedBox(
@@ -299,7 +285,6 @@ child: const Text('Начать эфир', style: TextStyle(fontSize: 17, fontWe
 ),
 ),
 const SizedBox(height: 12),
-// Нижние режимы трансляции
 Row(
 mainAxisAlignment: MainAxisAlignment.center,
 children: [
