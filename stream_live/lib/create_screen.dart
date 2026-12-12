@@ -291,8 +291,7 @@ children: [
 _modeChip(0, 'Голосовой чат'),
 const SizedBox(width: 16),
 _modeChip(1, 'Камера устройства'),
-const SizedBox(width: 16),
-_modeChip(2, 'Мобильная игра'),
+
 ],
 ),
 const SizedBox(height: 12),
