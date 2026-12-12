@@ -1,3 +1,4 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'auth_screen.dart';
 import 'create_screen.dart';
@@ -11,6 +12,12 @@ import 'sl_logo.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Supabase.initialize(
+      url: 'https://supabase.co',
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.streamlive',
+    );
+  } catch (_) {}
   try {
     await UserSession.load();
     await PlatformRevenue.load();
