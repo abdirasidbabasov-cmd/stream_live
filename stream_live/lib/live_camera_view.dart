@@ -131,8 +131,20 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   Widget build(BuildContext context) {
     final c = SharedLiveCamera.controller;
     if (c != null && c.value.isInitialized) {
-      return SizedBox.expand(
-        child: CameraPreview(c),
+      final size = c.value.previewSize;
+      final w = size?.height ?? 720.0;
+      final h = size?.width ?? 1280.0;
+      return ClipRect(
+        child: SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: SizedBox(
+              width: w,
+              height: h,
+              child: CameraPreview(c),
+            ),
+          ),
+        ),
       );
     }
 
