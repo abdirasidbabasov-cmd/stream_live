@@ -1,5 +1,6 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class SharedLiveCamera {
   static CameraController? controller;
@@ -18,6 +19,13 @@ class SharedLiveCamera {
     busy = true;
     lastError = null;
     try {
+      final status = await Permission.camera.request();
+      if (!status.isGranted) {
+        lastError = 'Нет доступа к камере. Разрешите камеру в настройках телефона';
+        busy = false;
+        return;
+      }
+
       if (cameras.isEmpty) {
         cameras = await availableCameras();
       }
@@ -31,7 +39,7 @@ class SharedLiveCamera {
       controller = null;
       if (old != null) {
         await old.dispose();
-        await Future.delayed(const Duration(milliseconds: 200));
+        await Future.delayed(const Duration(milliseconds: 250));
       }
 
       final targetDir =
@@ -41,25 +49,27 @@ class SharedLiveCamera {
       if (candidates.isEmpty) candidates.addAll(cameras);
 
       for (final cam in candidates) {
-        try {
-          final next = CameraController(
-            cam,
-            ResolutionPreset.high,
-            enableAudio: false,
-          );
-          await next.initialize();
-          controller = next;
-          currentLens = lensIndex;
-          lastError = null;
-          busy = false;
-          return;
-        } catch (_) {
-          await Future.delayed(const Duration(milliseconds: 200));
+        for (final preset in [ResolutionPreset.medium, ResolutionPreset.low]) {
+          try {
+            final next = CameraController(
+              cam,
+              preset,
+              enableAudio: false,
+            );
+            await next.initialize();
+            controller = next;
+            currentLens = lensIndex;
+            lastError = null;
+            busy = false;
+            return;
+          } catch (_) {
+            await Future.delayed(const Duration(milliseconds: 200));
+          }
         }
       }
-      lastError = 'Не удалось запустить камеру';
-    } catch (_) {
-      lastError = 'Разрешите доступ к камере в настройках телефона';
+      lastError = 'Не удалось запустить камеру. Закройте другие приложения с камерой';
+    } catch (e) {
+      lastError = 'Ошибка запуска камеры: $e';
     } finally {
       busy = false;
     }
@@ -141,7 +151,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
                     backgroundColor: const Color(0xFF00F0FF),
                     foregroundColor: Colors.black),
                 onPressed: _sync,
-                child: const Text('Повторить',
+                child: const Text('Включить камеру',
                     style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -159,20 +169,8 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       );
     }
 
-    final previewSize = c.value.previewSize;
-    final w = previewSize?.height ?? 720.0;
-    final h = previewSize?.width ?? 1280.0;
-
     return SizedBox.expand(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        clipBehavior: Clip.hardEdge,
-        child: SizedBox(
-          width: w,
-          height: h,
-          child: CameraPreview(c),
-        ),
-      ),
+      child: CameraPreview(c),
     );
   }
 }
