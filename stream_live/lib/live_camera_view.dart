@@ -9,19 +9,20 @@ class SharedLiveCamera {
   static bool busy = false;
   static String? lastError;
 
-  static Future<void> ensureReady(int lensIndex) async {
-    if (busy) return;
-    if (controller != null &&
+  static bool isReadyFor(int lensIndex) {
+    return controller != null &&
         controller!.value.isInitialized &&
-        currentLens == lensIndex) {
-      return;
-    }
+        currentLens == lensIndex;
+  }
+
+  static Future<void> ensureReady(int lensIndex) async {
+    if (busy || isReadyFor(lensIndex)) return;
     busy = true;
     lastError = null;
     try {
       final status = await Permission.camera.request();
       if (!status.isGranted) {
-        lastError = 'Нет доступа к камере. Разрешите камеру в настройках телефона';
+        lastError = 'Разрешите доступ к камере в настройках телефона';
         busy = false;
         return;
       }
@@ -39,7 +40,6 @@ class SharedLiveCamera {
       controller = null;
       if (old != null) {
         await old.dispose();
-        await Future.delayed(const Duration(milliseconds: 250));
       }
 
       final targetDir =
@@ -62,14 +62,12 @@ class SharedLiveCamera {
             lastError = null;
             busy = false;
             return;
-          } catch (_) {
-            await Future.delayed(const Duration(milliseconds: 200));
-          }
+          } catch (_) {}
         }
       }
-      lastError = 'Не удалось запустить камеру. Закройте другие приложения с камерой';
+      lastError = 'Не удалось запустить камеру';
     } catch (e) {
-      lastError = 'Ошибка запуска камеры: $e';
+      lastError = 'Ошибка камеры: $e';
     } finally {
       busy = false;
     }
@@ -102,13 +100,16 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   @override
   void initState() {
     super.initState();
-    _sync();
+    if (!SharedLiveCamera.isReadyFor(widget.lensIndex)) {
+      _sync();
+    }
   }
 
   @override
   void didUpdateWidget(covariant LiveCameraView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.lensIndex != widget.lensIndex) {
+    if (oldWidget.lensIndex != widget.lensIndex &&
+        !SharedLiveCamera.isReadyFor(widget.lensIndex)) {
       _sync();
     }
   }
@@ -129,7 +130,13 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   @override
   Widget build(BuildContext context) {
     final c = SharedLiveCamera.controller;
-    if (SharedLiveCamera.lastError != null && c == null) {
+    if (c != null && c.value.isInitialized) {
+      return SizedBox.expand(
+        child: CameraPreview(c),
+      );
+    }
+
+    if (SharedLiveCamera.lastError != null) {
       return Container(
         color: const Color(0xFF0E0E12),
         padding: const EdgeInsets.all(24),
@@ -160,17 +167,11 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       );
     }
 
-    if (c == null || !c.value.isInitialized) {
-      return Container(
-        color: const Color(0xFF0E0E12),
-        child: const Center(
-          child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
-        ),
-      );
-    }
-
-    return SizedBox.expand(
-      child: CameraPreview(c),
+    return Container(
+      color: const Color(0xFF0E0E12),
+      child: const Center(
+        child: CircularProgressIndicator(color: Color(0xFF00F0FF)),
+      ),
     );
   }
 }
