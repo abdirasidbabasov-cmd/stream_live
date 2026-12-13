@@ -73,13 +73,10 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   }
 
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
-    final res = await FilePicker.pickFiles(
-      type: FileType.audio,
-      allowMultiple: true,
-    );
-    if (res == null || res.files.isEmpty) return;
+    final files = await FilePicker.pickFiles(type: FileType.audio);
+    if (files.isEmpty) return;
 
-    for (final f in res.files) {
+    for (final f in files) {
       if (f.path != null) {
         final exists = _myTracks.any((t) => t['path'] == f.path);
         if (!exists) {
