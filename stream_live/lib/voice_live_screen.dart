@@ -682,11 +682,32 @@ child: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 19),
 ),
 const SizedBox(width: 6),
 GestureDetector(
-onTap: () => _spawnReaction('❤️'),
-child: Container(
-padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(18)),
-child: Row(children: [const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 17), const SizedBox(width: 4), Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))]),
+                    onTap: () {
+                      setState(() => _shares++);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Ссылка на прямой эфир скопирована!')),
+                      );
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), shape: BoxShape.circle),
+                          child: const Icon(Icons.reply_rounded, color: Colors.white, size: 19),
+                        ),
+                        Positioned(
+                          bottom: -3,
+                          right: -3,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                            decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(8)),
+                            child: Text('$_shares', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ), const SizedBox(width: 4), Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))]),
 ),
 ),
 ]),
