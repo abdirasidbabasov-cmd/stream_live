@@ -707,15 +707,19 @@ GestureDetector(
                         ),
                       ],
                     ),
-                  ), const SizedBox(width: 4), Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))]),
-),
-),
-]),
-),
-],
-),
-),
-),
-);
-}
+                  ),
+                ]),
+              ),
+            ],
+          ),
+        ),
+      ),
+          LiveReactionsLayer(
+            items: _floatingEmojis,
+            onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id)),
+          ),
+        ],
+      ),
+    );
+  }
 }
