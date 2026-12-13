@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:file_picker/file_picker.dart';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
 import 'auth_screen.dart';
 import 'platform_revenue.dart';
 
@@ -29,7 +30,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _isPlayingMusic = false;
   String? _currentTrackName;
   String? _currentTrackPath;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  VideoPlayerController? _player;
   final List<Map<String, String>> _myTracks = [];
 
   int _viewers = 466;
@@ -61,40 +62,35 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     _pulseTimer = Timer.periodic(const Duration(milliseconds: 700), (_) {
       if (mounted) setState(() => _pulse = !_pulse);
     });
-    _audioPlayer.setReleaseMode(ReleaseMode.loop);
   }
 
   @override
   void dispose() {
     _pulseTimer?.cancel();
-    _audioPlayer.dispose();
+    _player?.dispose();
     _msgCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
-    final files = await FilePicker.pickFiles(type: FileType.audio);
-    if (files.isEmpty) return;
-
-    for (final f in files) {
-      if (f.path != null) {
-        final exists = _myTracks.any((t) => t['path'] == f.path);
-        if (!exists) {
-          _myTracks.add({'name': f.name, 'path': f.path!});
-        }
-      }
+    final picked = await ImagePicker().pickMedia();
+    if (picked == null) return;
+    final name = picked.name;
+    final path = picked.path;
+    if (!_myTracks.any((t) => t['path'] == path)) {
+      _myTracks.add({'name': name, 'path': path});
     }
-
-    if (_myTracks.isNotEmpty) {
-      final last = _myTracks.last;
-      await _playTrack(last['name']!, last['path']!, setModal);
-    }
+    await _playTrack(name, path, setModal);
   }
 
   Future<void> _playTrack(String name, String path, StateSetter? setModal) async {
     try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play(DeviceFileSource(path));
+      await _player?.dispose();
+      final next = VideoPlayerController.file(File(path));
+      await next.initialize();
+      await next.setLooping(true);
+      await next.play();
+      _player = next;
       if (mounted) {
         setState(() {
           _currentTrackName = name;
@@ -106,18 +102,20 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Не удалось воспроизвести этот аудиофайл')),
+          const SnackBar(content: Text('Не удалось запустить выбранный трек')),
         );
       }
     }
   }
 
   Future<void> _togglePause(StateSetter? setModal) async {
+    final p = _player;
+    if (p == null) return;
     if (_isPlayingMusic) {
-      await _audioPlayer.pause();
+      await p.pause();
       if (mounted) setState(() => _isPlayingMusic = false);
-    } else if (_currentTrackPath != null) {
-      await _audioPlayer.resume();
+    } else {
+      await p.play();
       if (mounted) setState(() => _isPlayingMusic = true);
     }
     if (setModal != null) setModal(() {});
@@ -134,23 +132,21 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.library_music_rounded, color: Color(0xFF00F0FF), size: 22),
-                  const SizedBox(width: 8),
-                  const Text('DJ-пульт • Моя музыка', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-                  const Spacer(),
-                  if (_currentTrackName != null)
-                    IconButton(
-                      icon: Icon(
-                        _isPlayingMusic ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                        color: const Color(0xFFFF2466),
-                        size: 30,
-                      ),
-                      onPressed: () => _togglePause(setModal),
+              Row(children: [
+                const Icon(Icons.library_music_rounded, color: Color(0xFF00F0FF), size: 22),
+                const SizedBox(width: 8),
+                const Text('DJ-пульт • Моя музыка', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+                const Spacer(),
+                if (_currentTrackName != null)
+                  IconButton(
+                    icon: Icon(
+                      _isPlayingMusic ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
+                      color: const Color(0xFFFF2466),
+                      size: 30,
                     ),
-                ],
-              ),
+                    onPressed: () => _togglePause(setModal),
+                  ),
+              ]),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
@@ -163,7 +159,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                   ),
                   onPressed: () => _pickAndAddTrack(setModal),
                   icon: const Icon(Icons.upload_file_rounded, size: 20),
-                  label: const Text('+ Загрузить музыку с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+                  label: const Text('+ Загрузить музыку / трек с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
                 ),
               ),
               const SizedBox(height: 14),
@@ -171,7 +167,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 20),
                   child: Text(
-                    'У вас пока нет загруженных треков.\nНажмите кнопку выше, чтобы выбрать MP3/аудио с телефона.',
+                    'У вас пока нет загруженных треков.\nНажмите кнопку выше, чтобы выбрать музыку или клип с телефона.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white54, fontSize: 12.5),
                   ),
@@ -212,23 +208,15 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: Icon(
-                                  isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                  color: Colors.white,
-                                ),
-                                onPressed: () {
-                                  if (isCurrent) {
-                                    _togglePause(setModal);
-                                  } else {
-                                    _playTrack(t['name']!, t['path']!, setModal);
-                                  }
-                                },
+                                icon: Icon(isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+                                onPressed: () => isCurrent ? _togglePause(setModal) : _playTrack(t['name']!, t['path']!, setModal),
                               ),
                               IconButton(
                                 icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF2466), size: 19),
                                 onPressed: () async {
                                   if (isCurrent) {
-                                    await _audioPlayer.stop();
+                                    await _player?.dispose();
+                                    _player = null;
                                     setState(() {
                                       _currentTrackName = null;
                                       _currentTrackPath = null;
@@ -238,25 +226,26 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                                   _myTracks.removeAt(i);
                                   setModal(() {});
                                 },
-),
-],
-),
-),
-);
-},
-),
-),
-],
-),
-),
-),
-);
-}
-void _sendMsg() {
-final t = _msgCtrl.text.trim();
-if (t.isEmpty) return;
-setState(() {
-_chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': t, 'isHost': true});
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _sendMsg() {
+    final t = _msgCtrl.text.trim();
+    if (t.isEmpty) return;
+    setState(() {
+      _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': t, 'isHost': true});
 });
 _msgCtrl.clear();
 }
@@ -424,58 +413,33 @@ child: Column(
 children: [
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-child: Row(
-children: [
+child: Row(children: [
 Container(
 padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-decoration: BoxDecoration(
-color: Colors.black.withOpacity(0.45),
-borderRadius: BorderRadius.circular(24),
-border: Border.all(color: Colors.white12),
-),
+decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), borderRadius: BorderRadius.circular(24), border: Border.all(color: Colors.white12)),
 child: Row(children: [
-CircleAvatar(
-radius: 16,
-backgroundColor: const Color(0xFF161926),
-child: Text(hostInitials, style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w900, fontSize: 11)),
-),
+CircleAvatar(radius: 16, backgroundColor: const Color(0xFF161926), child: Text(hostInitials, style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w900, fontSize: 11))),
 const SizedBox(width: 7),
 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-Row(children: [
-const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12),
-Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
-]),
+Row(children: [const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12), Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5))]),
 ]),
 const SizedBox(width: 8),
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(14)),
-child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
-),
+Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(14)), child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold))),
 ]),
 ),
 const Spacer(),
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
 decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), borderRadius: BorderRadius.circular(16)),
-child: Row(children: [
-const Icon(Icons.visibility_rounded, color: Colors.white70, size: 14),
-const SizedBox(width: 4),
-Text('$_viewers', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-]),
+child: Row(children: [const Icon(Icons.visibility_rounded, color: Colors.white70, size: 14), const SizedBox(width: 4), Text('$_viewers', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))]),
 ),
 const SizedBox(width: 6),
 GestureDetector(
 onTap: widget.onClose,
-child: Container(
-padding: const EdgeInsets.all(6),
-decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), shape: BoxShape.circle),
-child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), shape: BoxShape.circle), child: const Icon(Icons.close_rounded, color: Colors.white, size: 20)),
 ),
-),
-],
-),
+]),
 ),
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
@@ -483,11 +447,7 @@ child: Row(children: [
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
 decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.amber.withOpacity(0.35))),
-child: const Row(children: [
-Icon(Icons.local_fire_department_rounded, color: Colors.amber, size: 14),
-SizedBox(width: 4),
-Text('Ежедневный рейтинг', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-]),
+child: const Row(children: [Icon(Icons.local_fire_department_rounded, color: Colors.amber, size: 14), SizedBox(width: 4), Text('Ежедневный рейтинг', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600))]),
 ),
 if (_currentTrackName != null) ...[
 const SizedBox(width: 6),
@@ -497,12 +457,7 @@ onTap: _openDjMusicDeck,
 child: Container(
 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
 decoration: BoxDecoration(color: const Color(0xFFFF2466).withOpacity(0.25), borderRadius: BorderRadius.circular(12)),
-child: Text(
-'${_isPlayingMusic ? '🎵' : '⏸️'} $_currentTrackName',
-maxLines: 1,
-overflow: TextOverflow.ellipsis,
-style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
-),
+child: Text('${_isPlayingMusic ? '🎵' : '⏸️'} $_currentTrackName', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
 ),
 ),
 ),
@@ -512,11 +467,7 @@ const SizedBox(width: 6),
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
 decoration: BoxDecoration(color: const Color(0xFF00F0FF).withOpacity(0.14), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))),
-child: const Row(children: [
-Icon(Icons.shield_rounded, color: Color(0xFF00F0FF), size: 14),
-SizedBox(width: 4),
-Text('Клан', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.bold)),
-]),
+child: const Row(children: [Icon(Icons.shield_rounded, color: Color(0xFF00F0FF), size: 14), SizedBox(width: 4), Text('Клан', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.bold))]),
 ),
 ]),
 ),
@@ -531,29 +482,13 @@ padding: const EdgeInsets.all(3.5),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
 gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-boxShadow: [
-if (!_micMuted)
-BoxShadow(
-color: const Color(0xFF00F0FF).withOpacity(_pulse ? 0.65 : 0.2),
-blurRadius: _pulse ? 24 : 10,
-spreadRadius: _pulse ? 4 : 1,
+boxShadow: [if (!_micMuted) BoxShadow(color: const Color(0xFF00F0FF).withOpacity(_pulse ? 0.65 : 0.2), blurRadius: _pulse ? 24 : 10, spreadRadius: _pulse ? 4 : 1)],
 ),
-],
-),
-child: CircleAvatar(
-radius: 38,
-backgroundColor: const Color(0xFF10121A),
-child: Text(hostInitials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
-),
+child: CircleAvatar(radius: 38, backgroundColor: const Color(0xFF10121A), child: Text(hostInitials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22))),
 ),
 Positioned(
-bottom: -2,
-right: -2,
-child: Container(
-padding: const EdgeInsets.all(4),
-decoration: BoxDecoration(color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676), shape: BoxShape.circle),
-child: Icon(_micMuted ? Icons.mic_off_rounded : Icons.mic_rounded, color: Colors.black, size: 13),
-),
+bottom: -2, right: -2,
+child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676), shape: BoxShape.circle), child: Icon(_micMuted ? Icons.mic_off_rounded : Icons.mic_rounded, color: Colors.black, size: 13)),
 ),
 ]),
 const SizedBox(height: 6),
@@ -565,9 +500,7 @@ const SizedBox(height: 12),
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 10),
 child: GridView.builder(
-shrinkWrap: true,
-physics: const NeverScrollableScrollPhysics(),
-itemCount: 8,
+shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: 8,
 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 8, childAspectRatio: 0.78),
 itemBuilder: (ctx, i) {
 final seat = _seats[i];
@@ -575,11 +508,7 @@ if (seat == null) {
 return GestureDetector(
 onTap: () => _onSeatTap(i),
 child: Column(children: [
-Container(
-width: 54, height: 54,
-decoration: BoxDecoration(color: Colors.white.withOpacity(0.07), shape: BoxShape.circle, border: Border.all(color: Colors.white12)),
-child: const Icon(Icons.add_rounded, color: Colors.white54, size: 26),
-),
+Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(0.07), shape: BoxShape.circle, border: Border.all(color: Colors.white12)), child: const Icon(Icons.add_rounded, color: Colors.white54, size: 26)),
 const SizedBox(height: 4),
 Text('Место ${i + 2}', style: const TextStyle(color: Colors.white38, fontSize: 10)),
 ]),
@@ -589,11 +518,7 @@ if (seat['locked'] == true) {
 return GestureDetector(
 onTap: () => _onSeatTap(i),
 child: Column(children: [
-Container(
-width: 54, height: 54,
-decoration: BoxDecoration(color: Colors.white.withOpacity(0.04), shape: BoxShape.circle, border: Border.all(color: Colors.amber.withOpacity(0.35))),
-child: const Icon(Icons.lock_rounded, color: Colors.amber, size: 22),
-),
+Container(width: 54, height: 54, decoration: BoxDecoration(color: Colors.white.withOpacity(0.04), shape: BoxShape.circle, border: Border.all(color: Colors.amber.withOpacity(0.35))), child: const Icon(Icons.lock_rounded, color: Colors.amber, size: 22)),
 const SizedBox(height: 4),
 const Text('Закрыто', style: TextStyle(color: Colors.amber, fontSize: 10)),
 ]),
@@ -611,33 +536,15 @@ padding: const EdgeInsets.all(2),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
 border: Border.all(color: muted ? Colors.white24 : const Color(0xFF00F0FF), width: 1.5),
-boxShadow: [
-if (!muted && _pulse)
-BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.4), blurRadius: 10),
-],
+boxShadow: [if (!muted && _pulse) BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.4), blurRadius: 10)],
 ),
-child: CircleAvatar(
-radius: 25,
-backgroundColor: seat['c'] as Color,
-child: Text(sName.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+child: CircleAvatar(radius: 25, backgroundColor: seat['c'] as Color, child: Text(sName.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
 ),
-),
-if (muted)
-Positioned(
-bottom: -2, right: -2,
-child: Container(
-padding: const EdgeInsets.all(3),
-decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle),
-child: const Icon(Icons.mic_off_rounded, color: Colors.white, size: 10),
-),
-),
+if (muted) Positioned(bottom: -2, right: -2, child: Container(padding: const EdgeInsets.all(3), decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle), child: const Icon(Icons.mic_off_rounded, color: Colors.white, size: 10))),
 ]),
 const SizedBox(height: 3),
 Text(sName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
-Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 11),
-Text('${seat['neon']}', style: const TextStyle(color: Colors.white70, fontSize: 9.5)),
-]),
+Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 11), Text('${seat['neon']}', style: const TextStyle(color: Colors.white70, fontSize: 9.5))]),
 ]),
 );
 },
@@ -664,14 +571,8 @@ alignment: PlaceholderAlignment.middle,
 child: Container(
 margin: const EdgeInsets.only(right: 6),
 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-decoration: BoxDecoration(
-color: isHost ? const Color(0xFFFF2466) : const Color(0xFF00F0FF).withOpacity(0.25),
-borderRadius: BorderRadius.circular(6),
-),
-child: Text(
-isHost ? 'Ведущий' : '⚡ ${m['lvl']}',
-style: TextStyle(color: isHost ? Colors.white : const Color(0xFF00F0FF), fontSize: 9.5, fontWeight: FontWeight.bold),
-),
+decoration: BoxDecoration(color: isHost ? const Color(0xFFFF2466) : const Color(0xFF00F0FF).withOpacity(0.25), borderRadius: BorderRadius.circular(6)),
+child: Text(isHost ? 'Ведущий' : '⚡ ${m['lvl']}', style: TextStyle(color: isHost ? Colors.white : const Color(0xFF00F0FF), fontSize: 9.5, fontWeight: FontWeight.bold)),
 ),
 ),
 TextSpan(text: '${m['user']} ', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12)),
@@ -727,11 +628,7 @@ onTap: () => setState(() => _likes++),
 child: Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
 decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(18)),
-child: Row(children: [
-const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 17),
-const SizedBox(width: 4),
-Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-]),
+child: Row(children: [const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 17), const SizedBox(width: 4), Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))]),
 ),
 ),
 ]),
