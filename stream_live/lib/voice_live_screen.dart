@@ -41,6 +41,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
 
   int _viewers = 466;
   int _likes = 692;
+  int _shares = 13;
   int _hostNeon = 1240;
   Timer? _pulseTimer;
   final _msgCtrl = TextEditingController();
