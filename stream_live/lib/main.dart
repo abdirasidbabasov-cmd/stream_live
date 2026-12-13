@@ -1,3 +1,4 @@
+import 'voice_live_screen.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 import 'auth_screen.dart';
@@ -108,6 +109,7 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0; // 0 = Лента, 1 = Люди, 2 = Чаты, 3 = Кабинет
   bool _navExpanded = false; // Выдвижная нижняя панель навигации
   bool _isLive = false;
+  bool _isVoiceLive = false;
   String _liveTitle = 'Прямой эфир Stream Live';
   int _bal = 1000;
 
@@ -152,8 +154,11 @@ class _MainShellState extends State<MainShell> {
         _tab = 3;
       });
     } else {
+      final voice = title.startsWith('[VOICE]');
+      final clean = voice ? title.substring(7).trim() : title.trim();
       setState(() {
-        _liveTitle = title.isEmpty ? 'Прямой эфир ${UserSession.displayName}' : title;
+        _isVoiceLive = voice;
+        _liveTitle = clean.isEmpty ? (voice ? 'Голосовой чат ${UserSession.displayName}' : 'Прямой эфир ${UserSession.displayName}') : clean;
         _isLive = true;
       });
     }
@@ -193,6 +198,18 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLive && _isVoiceLive) {
+      return VoiceLiveScreen(
+        title: _liveTitle,
+        bal: _bal,
+        onSpend: (cost) => setState(() => _bal = (_bal - cost).clamp(0, 999999999)),
+        onClose: () => setState(() {
+          _isLive = false;
+          _isVoiceLive = false;
+        }),
+      );
+    }
+
     if (_isLive) {
       return LiveBattleScreen(
         title: _liveTitle,

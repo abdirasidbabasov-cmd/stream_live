@@ -366,7 +366,8 @@ shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
 onPressed: () {
 if (isVoice) SharedLiveCamera.release();
 Navigator.pop(context);
-widget.onPublish(_titleCtrl.text.trim(), false);
+final raw = _titleCtrl.text.trim();
+                        widget.onPublish(isVoice ? '[VOICE]$raw' : raw, false);
 },
 child: const Text('Начать эфир', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
 ),
