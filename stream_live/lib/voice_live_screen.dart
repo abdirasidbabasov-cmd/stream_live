@@ -1,11 +1,11 @@
-import 'dart:math';
-import 'live_reactions.dart';
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'auth_screen.dart';
+import 'live_reactions.dart';
 import 'platform_revenue.dart';
 
 class VoiceLiveScreen extends StatefulWidget {
@@ -31,13 +31,13 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _pulse = false;
   bool _isPlayingMusic = false;
   bool _showEmojiBar = false;
-  final List<FloatingEmojiItem> _floatingEmojis = [];
-  int _emojiSeq = 0;
   double _musicVolume = 0.25;
   String? _currentTrackName;
   String? _currentTrackPath;
   VideoPlayerController? _player;
   final List<Map<String, String>> _myTracks = [];
+  final List<FloatingEmojiItem> _floatingEmojis = [];
+  int _emojiSeq = 0;
 
   int _viewers = 466;
   int _likes = 692;
@@ -77,6 +77,20 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     _player?.dispose();
     _msgCtrl.dispose();
     super.dispose();
+  }
+
+  void _spawnReaction(String emoji) {
+    final rnd = Random();
+    setState(() {
+      _floatingEmojis.add(FloatingEmojiItem(
+        id: ++_emojiSeq,
+        emoji: emoji,
+        startX: 0.08 + rnd.nextDouble() * 0.28,
+        drift: 14 + rnd.nextDouble() * 18,
+        size: 26 + rnd.nextDouble() * 10,
+      ));
+      if (emoji == '❤️') _likes++;
+    });
   }
 
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
@@ -163,33 +177,24 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: Colors.white10),
                 ),
-                child: Row(
-                  children: [
-                    Icon(
-                      _musicVolume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
-                      color: const Color(0xFF00F0FF),
-                      size: 20,
+                child: Row(children: [
+                  Icon(_musicVolume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded, color: const Color(0xFF00F0FF), size: 20),
+                  Expanded(
+                    child: Slider(
+                      value: _musicVolume,
+                      min: 0.0,
+                      max: 1.0,
+                      activeColor: const Color(0xFF00F0FF),
+                      inactiveColor: Colors.white24,
+                      onChanged: (v) async {
+                        setModal(() => _musicVolume = v);
+                        setState(() => _musicVolume = v);
+                        await _player?.setVolume(v);
+                      },
                     ),
-                    Expanded(
-                      child: Slider(
-                        value: _musicVolume,
-                        min: 0.0,
-                        max: 1.0,
-                        activeColor: const Color(0xFF00F0FF),
-                        inactiveColor: Colors.white24,
-                        onChanged: (v) async {
-                          setModal(() => _musicVolume = v);
-                          setState(() => _musicVolume = v);
-                          await _player?.setVolume(v);
-                        },
-                      ),
-                    ),
-                    Text(
-                      '${(_musicVolume * 100).round()}%',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                    ),
-                  ],
-                ),
+                  ),
+                  Text('${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                ]),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -209,16 +214,16 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
               const SizedBox(height: 14),
               if (_myTracks.isEmpty)
                 const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 20),
+                  padding: EdgeInsets.symmetric(vertical: 16),
                   child: Text(
-                    'У вас пока нет загруженных треков.\nНажмите кнопку выше, чтобы выбрать музыку или клип с телефона.',
+                    'Нажмите кнопку выше, чтобы загрузить свою музыку с телефона.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Colors.white54, fontSize: 12.5),
                   ),
                 )
               else
                 ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 220),
+                  constraints: const BoxConstraints(maxHeight: 200),
                   child: ListView.builder(
                     shrinkWrap: true,
                     itemCount: _myTracks.length,
@@ -234,76 +239,46 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                         ),
                         child: ListTile(
                           dense: true,
-                          leading: Icon(
-                            isCurrent && _isPlayingMusic ? Icons.equalizer_rounded : Icons.music_note_rounded,
-                            color: isCurrent ? const Color(0xFF00F0FF) : Colors.white70,
-                          ),
-                          title: Text(
-                            t['name']!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isCurrent ? const Color(0xFF00F0FF) : Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                            ),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: Icon(isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
-                                onPressed: () => isCurrent ? _togglePause(setModal) : _playTrack(t['name']!, t['path']!, setModal),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF2466), size: 19),
-                                onPressed: () async {
-                                  if (isCurrent) {
-                                    await _player?.dispose();
-                                    _player = null;
-                                    setState(() {
-                                      _currentTrackName = null;
-                                      _currentTrackPath = null;
-                                      _isPlayingMusic = false;
-                                    });
-                                  }
-                                  _myTracks.removeAt(i);
-                                  setModal(() {});
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _spawnReaction(String emoji) {
-    final rnd = Random();
-    setState(() {
-      _floatingEmojis.add(FloatingEmojiItem(
-        id: ++_emojiSeq,
-        emoji: emoji,
-        startX: 0.08 + rnd.nextDouble() * 0.28,
-        drift: 14 + rnd.nextDouble() * 18,
-        size: 26 + rnd.nextDouble() * 10,
-      ));
-      if (emoji == '❤️') _likes++;
-    });
-  }
-
-  void _sendMsg() {
-    final t = _msgCtrl.text.trim();
-    if (t.isEmpty) return;
-    setState(() {
-      _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': t, 'isHost': true});
+                          leading: Icon(isCurrent && _isPlayingMusic ? Icons.equalizer_rounded : Icons.music_note_rounded, color: isCurrent ? const Color(0xFF00F0FF) : Colors.white70),
+                          title: Text(t['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(
+icon: Icon(isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
+onPressed: () => isCurrent ? _togglePause(setModal) : _playTrack(t['name']!, t['path']!, setModal),
+),
+IconButton(
+icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF2466), size: 19),
+onPressed: () async {
+if (isCurrent) {
+await _player?.dispose();
+_player = null;
+setState(() {
+_currentTrackName = null;
+_currentTrackPath = null;
+_isPlayingMusic = false;
+});
+}
+_myTracks.removeAt(i);
+setModal(() {});
+},
+),
+]),
+),
+);
+},
+),
+),
+],
+),
+),
+),
+);
+}
+void _sendMsg() {
+final t = _msgCtrl.text.trim();
+if (t.isEmpty) return;
+setState(() {
+_chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': t, 'isHost': true});
 });
 _msgCtrl.clear();
 }
@@ -458,7 +433,12 @@ final hostInitials = UserSession.displayName.length >= 2
 : UserSession.displayName.toUpperCase();
 return Scaffold(
 backgroundColor: const Color(0xFF080A10),
-body: Container(
+body: GestureDetector(
+onDoubleTap: () => _spawnReaction('❤️'),
+child: Stack(
+fit: StackFit.expand,
+children: [
+Container(
 decoration: const BoxDecoration(
 gradient: RadialGradient(
 center: Alignment(0, -0.35),
@@ -480,7 +460,14 @@ CircleAvatar(radius: 16, backgroundColor: const Color(0xFF161926), child: Text(h
 const SizedBox(width: 7),
 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-Row(children: [const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12), Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5))]),
+Row(children: [
+const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 12),
+const SizedBox(width: 3),
+Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+const SizedBox(width: 6),
+const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12),
+Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+]),
 ]),
 const SizedBox(width: 8),
 Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(14)), child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold))),
@@ -641,6 +628,8 @@ TextSpan(text: m['text'] as String, style: TextStyle(color: isSys ? Colors.white
 },
 ),
 ),
+if (_showEmojiBar)
+LiveEmojiBar(onSelect: _spawnReaction),
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
 child: Row(children: [
@@ -664,6 +653,15 @@ GestureDetector(onTap: _sendMsg, child: const Icon(Icons.send_rounded, color: Co
 ),
 const SizedBox(width: 6),
 GestureDetector(
+onTap: () => setState(() => _showEmojiBar = !_showEmojiBar),
+child: Container(
+padding: const EdgeInsets.all(9),
+decoration: BoxDecoration(color: _showEmojiBar ? const Color(0xFFFF2466).withOpacity(0.3) : Colors.white.withOpacity(0.1), shape: BoxShape.circle),
+child: const Text('😊', style: TextStyle(fontSize: 17)),
+),
+),
+const SizedBox(width: 6),
+GestureDetector(
 onTap: _openDjMusicDeck,
 child: Container(
 padding: const EdgeInsets.all(9),
@@ -682,44 +680,45 @@ child: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 19),
 ),
 const SizedBox(width: 6),
 GestureDetector(
-                    onTap: () {
-                      setState(() => _shares++);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Ссылка на прямой эфир скопирована!')),
-                      );
-                    },
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), shape: BoxShape.circle),
-                          child: const Icon(Icons.reply_rounded, color: Colors.white, size: 19),
-                        ),
-                        Positioned(
-                          bottom: -3,
-                          right: -3,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                            decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(8)),
-                            child: Text('$_shares', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ]),
-              ),
-            ],
-          ),
-        ),
-      ),
-          LiveReactionsLayer(
-            items: _floatingEmojis,
-            onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id)),
-          ),
-        ],
-      ),
-    );
-  }
+onTap: () {
+setState(() => _shares++);
+ScaffoldMessenger.of(context).showSnackBar(
+const SnackBar(content: Text('Ссылка на прямой эфир скопирована!')),
+);
+},
+child: Stack(
+clipBehavior: Clip.none,
+children: [
+Container(
+padding: const EdgeInsets.all(9),
+decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), shape: BoxShape.circle),
+child: const Icon(Icons.reply_rounded, color: Colors.white, size: 19),
+),
+Positioned(
+bottom: -3,
+right: -3,
+child: Container(
+padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(8)),
+child: Text('$_shares', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900)),
+),
+),
+],
+),
+),
+]),
+),
+],
+),
+),
+),
+LiveReactionsLayer(
+items: _floatingEmojis,
+onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id)),
+),
+],
+),
+),
+);
+}
 }
