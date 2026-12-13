@@ -510,8 +510,8 @@ child: Row(
 children: [
 Expanded(
 child: TextField(
-controller: msgCtrl,
-onSubmitted: () => _sendMsg(),
+controller: _msgCtrl,
+onSubmitted: (val) => _sendMsg(),
 style: const TextStyle(color: Colors.white, fontSize: 13),
 decoration: const InputDecoration(
 hintText: 'Введите сообщ...',
