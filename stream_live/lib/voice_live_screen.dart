@@ -1,3 +1,5 @@
+import 'dart:math';
+import 'live_reactions.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,6 +30,9 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _micMuted = false;
   bool _pulse = false;
   bool _isPlayingMusic = false;
+  bool _showEmojiBar = false;
+  final List<FloatingEmojiItem> _floatingEmojis = [];
+  int _emojiSeq = 0;
   double _musicVolume = 0.25;
   String? _currentTrackName;
   String? _currentTrackPath;
@@ -277,6 +282,20 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
         ),
       ),
     );
+  }
+
+  void _spawnReaction(String emoji) {
+    final rnd = Random();
+    setState(() {
+      _floatingEmojis.add(FloatingEmojiItem(
+        id: ++_emojiSeq,
+        emoji: emoji,
+        startX: 0.08 + rnd.nextDouble() * 0.28,
+        drift: 14 + rnd.nextDouble() * 18,
+        size: 26 + rnd.nextDouble() * 10,
+      ));
+      if (emoji == '❤️') _likes++;
+    });
   }
 
   void _sendMsg() {
@@ -662,7 +681,7 @@ child: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 19),
 ),
 const SizedBox(width: 6),
 GestureDetector(
-onTap: () => setState(() => _likes++),
+onTap: () => _spawnReaction('❤️'),
 child: Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
 decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(18)),
