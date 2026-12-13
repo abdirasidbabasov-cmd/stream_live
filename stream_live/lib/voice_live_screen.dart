@@ -73,7 +73,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   }
 
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
-    final res = await FilePicker.platform.pickFiles(
+    final res = await FilePicker.pickFiles(
       type: FileType.audio,
       allowMultiple: true,
     );
