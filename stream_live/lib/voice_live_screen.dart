@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'auth_screen.dart';
 import 'platform_revenue.dart';
@@ -22,32 +23,42 @@ class VoiceLiveScreen extends StatefulWidget {
 
 class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _micMuted = false;
+  bool _pulse = false;
+  String? _activeSound;
   int _viewers = 466;
   int _likes = 692;
   int _hostNeon = 1240;
+  Timer? _pulseTimer;
   final _msgCtrl = TextEditingController();
 
-  // 8 мест для гостей (2 ряда по 4)
   final List<Map<String, dynamic>?> _seats = [
-    {'name': 'Шахноза', 'neon': 67, 'muted': false, 'c': const Color(0xFF00796B)},
-    {'name': 'Болексын', 'neon': 136, 'muted': false, 'c': const Color(0xFF2E7D32)},
-    {'name': 'Айгерим', 'neon': 45, 'muted': true, 'c': const Color(0xFF880E4F)},
-    {'name': 'Makosya', 'neon': 18, 'muted': false, 'c': const Color(0xFF1565C0)},
-    {'name': 'Диана', 'neon': 24, 'muted': false, 'c': const Color(0xFF4A148C)},
-    {'name': 'Наргиз', 'neon': 92, 'muted': false, 'c': const Color(0xFFD84315)},
-    {'name': 'Арман', 'neon': 12, 'muted': true, 'c': const Color(0xFF00838F)},
-    null, // Свободный слот "+"
+    {'name': 'Шахноза', 'neon': 67, 'muted': false, 'locked': false, 'c': const Color(0xFF00796B)},
+    {'name': 'Болексын', 'neon': 136, 'muted': false, 'locked': false, 'c': const Color(0xFF2E7D32)},
+    {'name': 'Айгерим', 'neon': 45, 'muted': true, 'locked': false, 'c': const Color(0xFF880E4F)},
+    {'name': 'Makosya', 'neon': 18, 'muted': false, 'locked': false, 'c': const Color(0xFF1565C0)},
+    {'name': 'Диана', 'neon': 24, 'muted': false, 'locked': false, 'c': const Color(0xFF4A148C)},
+    {'name': 'Наргиз', 'neon': 92, 'muted': false, 'locked': false, 'c': const Color(0xFFD84315)},
+    null,
+    {'name': 'Закрыто', 'neon': 0, 'muted': true, 'locked': true, 'c': const Color(0xFF263238)},
   ];
 
   final List<Map<String, dynamic>> _chat = [
     {'user': 'Elvis_KZ', 'lvl': '12', 'text': 'Топовый голосовой эфир, всем салам 🔥', 'isHost': false},
     {'user': 'yaşarın kızı', 'lvl': '7', 'text': 'Включите музыку на фон 🎶', 'isHost': false},
     {'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'Добро пожаловать в голосовой чат Stream Live!', 'isHost': true},
-    {'user': 'Tika_Almaty', 'lvl': '3', 'text': 'теперь с нами 👋', 'isHost': false, 'system': true},
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _pulseTimer = Timer.periodic(const Duration(milliseconds: 700), (_) {
+      if (mounted) setState(() => _pulse = !_pulse);
+    });
+  }
+
+  @override
   void dispose() {
+    _pulseTimer?.cancel();
     _msgCtrl.dispose();
     super.dispose();
   }
@@ -56,44 +67,41 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     final t = _msgCtrl.text.trim();
     if (t.isEmpty) return;
     setState(() {
-      _chat.add({
-        'user': UserSession.displayName,
-        'lvl': 'VIP',
-        'text': t,
-        'isHost': true,
-      });
+      _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': t, 'isHost': true});
     });
     _msgCtrl.clear();
   }
 
-  void _sendGift(String name, int cost) {
+  void _sendGift(String name, int cost, {int? seatIndex}) {
     if (widget.bal < cost) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Недостаточно NEON ⚡ в кошельке!')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Недостаточно NEON ⚡ в кошельке!')));
       return;
     }
     widget.onSpend(cost);
     PlatformRevenue.recordTransaction(title: 'Подарок в голосовом чате ($name)', totalNeon: cost);
     setState(() {
-      _hostNeon += cost;
-      _chat.add({
-        'user': UserSession.displayName,
-        'lvl': 'VIP',
-        'text': 'отправил подарок $name ($cost ⚡ NEON)',
-        'isHost': false,
-        'system': true,
-      });
+      if (seatIndex != null && _seats[seatIndex] != null) {
+        _seats[seatIndex]!['neon'] = (_seats[seatIndex]!['neon'] as int) + cost;
+        final targetName = _seats[seatIndex]!['name'];
+        _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'подарил $name ($cost ⚡) участнику $targetName', 'isHost': false, 'system': true});
+      } else {
+        _hostNeon += cost;
+        _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'отправил подарок $name ($cost ⚡ NEON)', 'isHost': false, 'system': true});
+      }
     });
   }
 
-  void _openGiftsSheet() {
+  void _openGiftsSheet({int? seatIndex}) {
     final gifts = [
       {'name': 'Роза 🌹', 'cost': 10},
       {'name': 'Неон-сердце 💖', 'cost': 50},
       {'name': 'Корона 👑', 'cost': 200},
       {'name': 'Спорткар 🏎️', 'cost': 500},
     ];
+    final targetLabel = (seatIndex != null && _seats[seatIndex] != null)
+        ? 'Подарок для ${_seats[seatIndex]!['name']}'
+        : 'Подарок Ведущему';
+
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141620),
@@ -102,7 +110,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            const Text('Подарки в голосовом эфире', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+            Text(targetLabel, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
             const Spacer(),
             Text('Баланс: ${widget.bal} ⚡', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12.5)),
           ]),
@@ -115,7 +123,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                 child: GestureDetector(
                   onTap: () {
                     Navigator.pop(ctx);
-                    _sendGift(name, cost);
+                    _sendGift(name, cost, seatIndex: seatIndex);
                   },
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -142,21 +150,63 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     );
   }
 
+  void _openDjSoundPad() {
+    final sounds = [
+      {'label': 'Чилл-бит 🎧', 'tag': 'Фоновая музыка'},
+      {'label': 'Аплодисменты 👏', 'tag': 'Эффект зала'},
+      {'label': 'Смех 😂', 'tag': 'Шутка'},
+      {'label': 'Фанфары 🎺', 'tag': 'Победа'},
+    ];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF141620),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Row(children: [
+            Icon(Icons.equalizer_rounded, color: Color(0xFF00F0FF), size: 22),
+            SizedBox(width: 8),
+            Text('DJ-пульт и звуки комнаты', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: sounds.map((s) {
+              final lbl = s['label']!;
+              final isPlaying = _activeSound == lbl;
+              return GestureDetector(
+                onTap: () {
+                  setState(() => _activeSound = isPlaying ? null : lbl);
+                  Navigator.pop(ctx);
+                },
+                child: Container(
+                  width: 145,
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+                  decoration: BoxDecoration(
+                    gradient: isPlaying ? const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]) : null,
+                    color: isPlaying ? null : const Color(0xFF1B1E2C),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: isPlaying ? Colors.white : Colors.white12),
+                  ),
+                  child: Column(children: [
+                    Text(lbl, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text(isPlaying ? 'Играет сейчас...' : s['tag']!, style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+                  ]),
+                ),
+              );
+            }).toList(),
+          ),
+        ]),
+      ),
+    );
+  }
+
   void _onSeatTap(int index) {
     final seat = _seats[index];
     if (seat == null) {
-      setState(() {
-        _seats[index] = {
-          'name': 'Гость #${index + 1}',
-          'neon': 0,
-          'muted': false,
-          'c': const Color(0xFF00695C),
-        };
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Гость #${index + 1} присоединился к голосовому чату!')),
-      );
-    } else {
       showModalBottomSheet(
         context: context,
         backgroundColor: const Color(0xFF141620),
@@ -164,98 +214,122 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
         builder: (ctx) => SafeArea(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             ListTile(
-              leading: Icon(seat['muted'] == true ? Icons.mic_rounded : Icons.mic_off_rounded, color: const Color(0xFF00F0FF)),
-              title: Text(seat['muted'] == true ? 'Включить микрофон участнику' : 'Отключить микрофон участнику', style: const TextStyle(color: Colors.white)),
+              leading: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF00F0FF)),
+              title: const Text('Пригласить гостя на это место', style: TextStyle(color: Colors.white)),
               onTap: () {
-                setState(() => seat['muted'] = !(seat['muted'] == true));
+                setState(() => _seats[index] = {'name': 'Гость #${index + 1}', 'neon': 0, 'muted': false, 'locked': false, 'c': const Color(0xFF00695C)});
                 Navigator.pop(ctx);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.person_remove_rounded, color: Color(0xFFFF2466)),
-              title: const Text('Освободить место', style: TextStyle(color: Color(0xFFFF2466))),
+              leading: const Icon(Icons.lock_outline_rounded, color: Colors.amber),
+              title: const Text('Закрыть кресло на замок', style: TextStyle(color: Colors.amber)),
               onTap: () {
-                setState(() => _seats[index] = null);
+                setState(() => _seats[index] = {'name': 'Закрыто', 'neon': 0, 'muted': true, 'locked': true, 'c': const Color(0xFF263238)});
                 Navigator.pop(ctx);
               },
             ),
           ]),
         ),
       );
+      return;
     }
-  }
 
-  @override
-  Widget build(BuildContext context) {
-    final hostInitials = UserSession.displayName.length >= 2
-        ? UserSession.displayName.substring(0, 2).toUpperCase()
-        : UserSession.displayName.toUpperCase();
+    if (seat['locked'] == true) {
+      setState(() => _seats[index] = null);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Место ${index + 2} снова открыто!')));
+      return;
+    }
 
-    return Scaffold(
-      backgroundColor: const Color(0xFF080A10),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.35),
-            radius: 1.1,
-            colors: [Color(0xFF132232), Color(0xFF0B0C12), Color(0xFF06070B)],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              // Верхняя шапка ведущего + зрители + выход
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.45),
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(color: Colors.white12),
-                      ),
-                      child: Row(
-                        children: [
-                          CircleAvatar(
-                            radius: 16,
-                            backgroundColor: const Color(0xFF161926),
-                            child: Text(hostInitials, style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w900, fontSize: 11)),
-                          ),
-                          const SizedBox(width: 7),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                UserSession.displayName,
-                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
-                              ),
-                              Row(children: [
-                                const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12),
-                                Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
-                              ]),
-                            ],
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFF2466),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
-                          ),
-                        ],
-                      ),
-                    ),
+    showModalBottomSheet(
+      context: context,
+backgroundColor: const Color(0xFF141620),
+shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+builder: (ctx) => SafeArea(
+child: Column(mainAxisSize: MainAxisSize.min, children: [
+ListTile(
+leading: const Icon(Icons.card_giftcard_rounded, color: Color(0xFF00F0FF)),
+title: Text('Подарить NEON участнику ${seat['name']}', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold)),
+onTap: () {
+Navigator.pop(ctx);
+_openGiftsSheet(seatIndex: index);
+},
+),
+ListTile(
+leading: Icon(seat['muted'] == true ? Icons.mic_rounded : Icons.mic_off_rounded, color: Colors.white),
+title: Text(seat['muted'] == true ? 'Включить микрофон' : 'Отключить микрофон', style: const TextStyle(color: Colors.white)),
+onTap: () {
+setState(() => seat['muted'] = !(seat['muted'] == true));
+Navigator.pop(ctx);
+},
+),
+ListTile(
+leading: const Icon(Icons.person_remove_rounded, color: Color(0xFFFF2466)),
+title: const Text('Освободить место', style: TextStyle(color: Color(0xFFFF2466))),
+onTap: () {
+setState(() => _seats[index] = null);
+Navigator.pop(ctx);
+},
+),
+]),
+),
+);
+}
+@override
+Widget build(BuildContext context) {
+final hostInitials = UserSession.displayName.length >= 2
+? UserSession.displayName.substring(0, 2).toUpperCase()
+: UserSession.displayName.toUpperCase();
+return Scaffold(
+backgroundColor: const Color(0xFF080A10),
+body: Container(
+decoration: const BoxDecoration(
+gradient: RadialGradient(
+center: Alignment(0, -0.35),
+radius: 1.1,
+colors: [Color(0xFF132232), Color(0xFF0B0C12), Color(0xFF06070B)],
+),
+),
+child: SafeArea(
+child: Column(
+children: [
+Padding(
+padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+child: Row(
+children: [
+Container(
+padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
+decoration: BoxDecoration(
+color: Colors.black.withOpacity(0.45),
+borderRadius: BorderRadius.circular(24),
+border: Border.all(color: Colors.white12),
+),
+child: Row(children: [
+CircleAvatar(
+radius: 16,
+backgroundColor: const Color(0xFF161926),
+child: Text(hostInitials, style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w900, fontSize: 11)),
+),
+const SizedBox(width: 7),
+Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+Row(children: [
+const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12),
+Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+]),
+]),
+const SizedBox(width: 8),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(14)),
+child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+),
+]),
+),
 const Spacer(),
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-decoration: BoxDecoration(
-color: Colors.black.withOpacity(0.45),
-borderRadius: BorderRadius.circular(16),
-),
+decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), borderRadius: BorderRadius.circular(16)),
 child: Row(children: [
 const Icon(Icons.visibility_rounded, color: Colors.white70, size: 14),
 const SizedBox(width: 4),
@@ -274,58 +348,56 @@ child: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
 ],
 ),
 ),
-// Второй ряд: Ежедневный рейтинг и Клан
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-child: Row(
-children: [
+child: Row(children: [
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-decoration: BoxDecoration(
-color: Colors.black.withOpacity(0.4),
-borderRadius: BorderRadius.circular(14),
-border: Border.all(color: Colors.amber.withOpacity(0.35)),
-),
+decoration: BoxDecoration(color: Colors.black.withOpacity(0.4), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.amber.withOpacity(0.35))),
 child: const Row(children: [
 Icon(Icons.local_fire_department_rounded, color: Colors.amber, size: 14),
 SizedBox(width: 4),
 Text('Ежедневный рейтинг', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
 ]),
 ),
+if (_activeSound != null) ...[
+const SizedBox(width: 6),
+Container(
+padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+decoration: BoxDecoration(color: const Color(0xFFFF2466).withOpacity(0.25), borderRadius: BorderRadius.circular(12)),
+child: Text('🎵 $_activeSound', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
+),
+],
 const Spacer(),
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-decoration: BoxDecoration(
-color: const Color(0xFF00F0FF).withOpacity(0.14),
-borderRadius: BorderRadius.circular(14),
-border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
-),
+decoration: BoxDecoration(color: const Color(0xFF00F0FF).withOpacity(0.14), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))),
 child: const Row(children: [
 Icon(Icons.shield_rounded, color: Color(0xFF00F0FF), size: 14),
 SizedBox(width: 4),
 Text('Клан', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.bold)),
 ]),
 ),
-],
-),
+]),
 ),
 const SizedBox(height: 10),
-// Центральный крупный слот Ведущего
 GestureDetector(
 onTap: () => setState(() => _micMuted = !_micMuted),
-child: Column(
-children: [
-Stack(
-clipBehavior: Clip.none,
-children: [
-Container(
+child: Column(children: [
+Stack(clipBehavior: Clip.none, children: [
+AnimatedContainer(
+duration: const Duration(milliseconds: 500),
 padding: const EdgeInsets.all(3.5),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
 gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
 boxShadow: [
 if (!_micMuted)
-BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.45), blurRadius: 18, spreadRadius: 2),
+BoxShadow(
+color: const Color(0xFF00F0FF).withOpacity(_pulse ? 0.65 : 0.2),
+blurRadius: _pulse ? 24 : 10,
+spreadRadius: _pulse ? 4 : 1,
+),
 ],
 ),
 child: CircleAvatar(
@@ -339,75 +411,70 @@ bottom: -2,
 right: -2,
 child: Container(
 padding: const EdgeInsets.all(4),
-decoration: BoxDecoration(
-color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676),
-shape: BoxShape.circle,
-),
+decoration: BoxDecoration(color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676), shape: BoxShape.circle),
 child: Icon(_micMuted ? Icons.mic_off_rounded : Icons.mic_rounded, color: Colors.black, size: 13),
 ),
 ),
-],
-),
+]),
 const SizedBox(height: 6),
-Text(
-widget.title,
-style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5),
-),
+Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5)),
 const Text('Ведущий', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.w600)),
-],
-),
+]),
 ),
 const SizedBox(height: 12),
-// 8 слотов участников (2 ряда по 4)
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 10),
 child: GridView.builder(
 shrinkWrap: true,
 physics: const NeverScrollableScrollPhysics(),
 itemCount: 8,
-gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-crossAxisCount: 4,
-mainAxisSpacing: 10,
-crossAxisSpacing: 8,
-childAspectRatio: 0.78,
-),
+gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 8, childAspectRatio: 0.78),
 itemBuilder: (ctx, i) {
 final seat = _seats[i];
 if (seat == null) {
 return GestureDetector(
 onTap: () => _onSeatTap(i),
-child: Column(
-children: [
+child: Column(children: [
 Container(
-width: 54,
-height: 54,
-decoration: BoxDecoration(
-color: Colors.white.withOpacity(0.07),
-shape: BoxShape.circle,
-border: Border.all(color: Colors.white12),
-),
+width: 54, height: 54,
+decoration: BoxDecoration(color: Colors.white.withOpacity(0.07), shape: BoxShape.circle, border: Border.all(color: Colors.white12)),
 child: const Icon(Icons.add_rounded, color: Colors.white54, size: 26),
 ),
 const SizedBox(height: 4),
 Text('Место ${i + 2}', style: const TextStyle(color: Colors.white38, fontSize: 10)),
-],
+]),
+);
+}
+if (seat['locked'] == true) {
+return GestureDetector(
+onTap: () => _onSeatTap(i),
+child: Column(children: [
+Container(
+width: 54, height: 54,
+decoration: BoxDecoration(color: Colors.white.withOpacity(0.04), shape: BoxShape.circle, border: Border.all(color: Colors.amber.withOpacity(0.35))),
+child: const Icon(Icons.lock_rounded, color: Colors.amber, size: 22),
 ),
+const SizedBox(height: 4),
+const Text('Закрыто', style: TextStyle(color: Colors.amber, fontSize: 10)),
+]),
 );
 }
 final sName = seat['name'] as String;
 final muted = seat['muted'] == true;
 return GestureDetector(
 onTap: () => _onSeatTap(i),
-child: Column(
-children: [
-Stack(
-clipBehavior: Clip.none,
-children: [
-Container(
+child: Column(children: [
+Stack(clipBehavior: Clip.none, children: [
+AnimatedContainer(
+duration: const Duration(milliseconds: 500),
 padding: const EdgeInsets.all(2),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
 border: Border.all(color: muted ? Colors.white24 : const Color(0xFF00F0FF), width: 1.5),
+boxShadow: [
+if (!muted && _pulse)
+BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.4), blurRadius: 10),
+],
 ),
 child: CircleAvatar(
 radius: 25,
@@ -417,33 +484,26 @@ child: Text(sName.substring(0, 2).toUpperCase(), style: const TextStyle(color: C
 ),
 if (muted)
 Positioned(
-bottom: -2,
-right: -2,
+bottom: -2, right: -2,
 child: Container(
 padding: const EdgeInsets.all(3),
 decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle),
 child: const Icon(Icons.mic_off_rounded, color: Colors.white, size: 10),
 ),
 ),
-],
-),
+]),
 const SizedBox(height: 3),
 Text(sName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
-Row(
-mainAxisAlignment: MainAxisAlignment.center,
-children: [
+Row(mainAxisAlignment: MainAxisAlignment.center, children: [
 const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 11),
 Text('${seat['neon']}', style: const TextStyle(color: Colors.white70, fontSize: 9.5)),
-],
-),
-],
-),
+]),
+]),
 );
 },
 ),
 ),
 const SizedBox(height: 6),
-// Живой чат зрителей
 Expanded(
 child: ListView.builder(
 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -455,13 +515,9 @@ final isHost = m['isHost'] == true;
 return Container(
 margin: const EdgeInsets.only(bottom: 6),
 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-decoration: BoxDecoration(
-color: Colors.black.withOpacity(0.38),
-borderRadius: BorderRadius.circular(14),
-),
+decoration: BoxDecoration(color: Colors.black.withOpacity(0.38), borderRadius: BorderRadius.circular(14)),
 child: RichText(
-text: TextSpan(
-children: [
+text: TextSpan(children: [
 if (!isSys)
 WidgetSpan(
 alignment: PlaceholderAlignment.middle,
@@ -478,75 +534,50 @@ style: TextStyle(color: isHost ? Colors.white : const Color(0xFF00F0FF), fontSiz
 ),
 ),
 ),
-TextSpan(
-text: '${m['user']} ',
-style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12),
-),
-TextSpan(
-text: m['text'] as String,
-style: TextStyle(color: isSys ? Colors.white70 : Colors.white, fontSize: 12.5),
-),
-],
-),
+TextSpan(text: '${m['user']} ', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12)),
+TextSpan(text: m['text'] as String, style: TextStyle(color: isSys ? Colors.white70 : Colors.white, fontSize: 12.5)),
+]),
 ),
 );
 },
 ),
 ),
-// Нижняя панель чата и подарков
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-child: Row(
-children: [
+child: Row(children: [
 Expanded(
 child: Container(
 height: 40,
 padding: const EdgeInsets.symmetric(horizontal: 14),
-decoration: BoxDecoration(
-color: Colors.white.withOpacity(0.1),
-borderRadius: BorderRadius.circular(20),
-),
-child: Row(
-children: [
+decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
+child: Row(children: [
 Expanded(
 child: TextField(
 controller: _msgCtrl,
 onSubmitted: (val) => _sendMsg(),
 style: const TextStyle(color: Colors.white, fontSize: 13),
-decoration: const InputDecoration(
-hintText: 'Введите сообщ...',
-hintStyle: TextStyle(color: Colors.white54, fontSize: 13),
-border: InputBorder.none,
-isDense: true,
+decoration: const InputDecoration(hintText: 'Введите сообщ...', hintStyle: TextStyle(color: Colors.white54, fontSize: 13), border: InputBorder.none, isDense: true),
 ),
 ),
-),
-GestureDetector(
-onTap: _sendMsg,
-child: const Icon(Icons.send_rounded, color: Color(0xFF00F0FF), size: 19),
-),
-],
-),
-),
-),
-const SizedBox(width: 8),
-GestureDetector(
-onTap: () => _sendGift('Роза 🌹', 10),
-child: Container(
-padding: const EdgeInsets.all(9),
-decoration: BoxDecoration(color: Colors.white.withOpacity(0.1), shape: BoxShape.circle),
-child: const Text('🌹', style: TextStyle(fontSize: 17)),
+GestureDetector(onTap: _sendMsg, child: const Icon(Icons.send_rounded, color: Color(0xFF00F0FF), size: 19)),
+]),
 ),
 ),
 const SizedBox(width: 6),
 GestureDetector(
-onTap: _openGiftsSheet,
+onTap: _openDjSoundPad,
 child: Container(
 padding: const EdgeInsets.all(9),
-decoration: const BoxDecoration(
-shape: BoxShape.circle,
-gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
+decoration: BoxDecoration(color: _activeSound != null ? const Color(0xFF00F0FF).withOpacity(0.25) : Colors.white.withOpacity(0.1), shape: BoxShape.circle),
+child: const Icon(Icons.music_note_rounded, color: Color(0xFF00F0FF), size: 19),
 ),
+),
+const SizedBox(width: 6),
+GestureDetector(
+onTap: () => _openGiftsSheet(),
+child: Container(
+padding: const EdgeInsets.all(9),
+decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)])),
 child: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 19),
 ),
 ),
@@ -563,8 +594,7 @@ Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 11, fontWe
 ]),
 ),
 ),
-],
-),
+]),
 ),
 ],
 ),
