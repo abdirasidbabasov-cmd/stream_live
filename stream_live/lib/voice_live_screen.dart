@@ -28,6 +28,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _micMuted = false;
   bool _pulse = false;
   bool _isPlayingMusic = false;
+  double _musicVolume = 0.25;
   String? _currentTrackName;
   String? _currentTrackPath;
   VideoPlayerController? _player;
@@ -89,6 +90,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
       final next = VideoPlayerController.file(File(path));
       await next.initialize();
       await next.setLooping(true);
+      await next.setVolume(_musicVolume);
       await next.play();
       _player = next;
       if (mounted) {
@@ -147,7 +149,43 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                     onPressed: () => _togglePause(setModal),
                   ),
               ]),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1A1D2B),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _musicVolume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded,
+                      color: const Color(0xFF00F0FF),
+                      size: 20,
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: _musicVolume,
+                        min: 0.0,
+                        max: 1.0,
+                        activeColor: const Color(0xFF00F0FF),
+                        inactiveColor: Colors.white24,
+                        onChanged: (v) async {
+                          setModal(() => _musicVolume = v);
+                          setState(() => _musicVolume = v);
+                          await _player?.setVolume(v);
+                        },
+                      ),
+                    ),
+                    Text(
+                      '${(_musicVolume * 100).round()}%',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
                 height: 46,
