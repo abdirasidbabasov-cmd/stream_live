@@ -7,6 +7,7 @@ class UserSession {
   static String displayName = 'Lord';
   static String username = '@Lord';
   static String contact = 'Lord';
+  static String? avatarPath;
   static bool isLoggedIn = false;
   static bool isOwner = false;
 
@@ -19,6 +20,7 @@ class UserSession {
     displayName = prefs.getString('ab_display_name') ?? 'Lord';
     username = prefs.getString('ab_username') ?? '@Lord';
     contact = prefs.getString('ab_contact') ?? 'Lord';
+    avatarPath = prefs.getString('ab_avatar_path');
     isOwner = prefs.getBool('sl_is_owner') ?? false;
   }
 
@@ -131,6 +133,12 @@ class UserSession {
     await prefs.setString('ab_username', username);
     await prefs.setString('ab_contact', contact);
     await prefs.setBool('sl_is_owner', owner);
+  }
+
+  static Future<void> setAvatar(String path) async {
+    final prefs = await SharedPreferences.getInstance();
+    avatarPath = path;
+    await prefs.setString('ab_avatar_path', path);
   }
 
   static Future<void> logout() async {

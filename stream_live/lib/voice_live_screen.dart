@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'auth_screen.dart';
+import 'live_camera_view.dart';
 import 'live_reactions.dart';
 import 'platform_revenue.dart';
 
@@ -28,6 +29,8 @@ class VoiceLiveScreen extends StatefulWidget {
 
 class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   bool _micMuted = false;
+  bool _cameraOn = false;
+  int _lensIndex = 1; // 1 = передняя, 0 = задняя
   bool _pulse = false;
   bool _isPlayingMusic = false;
   bool _showEmojiBar = false;
@@ -40,21 +43,69 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   int _emojiSeq = 0;
 
   int _viewers = 466;
-  int _likes = 692;
+  int _likes = 699;
   int _shares = 13;
   int _hostNeon = 1240;
   Timer? _pulseTimer;
   final _msgCtrl = TextEditingController();
 
   final List<Map<String, dynamic>?> _seats = [
-    {'name': 'Шахноза', 'neon': 67, 'muted': false, 'locked': false, 'c': const Color(0xFF00796B)},
-    {'name': 'Болексын', 'neon': 136, 'muted': false, 'locked': false, 'c': const Color(0xFF2E7D32)},
-    {'name': 'Айгерим', 'neon': 45, 'muted': true, 'locked': false, 'c': const Color(0xFF880E4F)},
-    {'name': 'Makosya', 'neon': 18, 'muted': false, 'locked': false, 'c': const Color(0xFF1565C0)},
-    {'name': 'Диана', 'neon': 24, 'muted': false, 'locked': false, 'c': const Color(0xFF4A148C)},
-    {'name': 'Наргиз', 'neon': 92, 'muted': false, 'locked': false, 'c': const Color(0xFFD84315)},
+    {
+      'name': 'Шахноза',
+      'neon': 67,
+      'muted': false,
+      'cam': true,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFF00796B),
+    },
+    {
+      'name': 'Болексын',
+      'neon': 136,
+      'muted': false,
+      'cam': false,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFF2E7D32),
+    },
+    {
+      'name': 'Айгерим',
+      'neon': 45,
+      'muted': true,
+      'cam': false,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFF880E4F),
+    },
+    {
+      'name': 'Makosya',
+      'neon': 18,
+      'muted': false,
+      'cam': true,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFF1565C0),
+    },
+    {
+      'name': 'Диана',
+      'neon': 24,
+      'muted': false,
+      'cam': false,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFF4A148C),
+    },
+    {
+      'name': 'Наргиз',
+      'neon': 92,
+      'muted': false,
+      'cam': false,
+      'locked': false,
+      'photo': 'https://unsplash.com',
+      'c': const Color(0xFFD84315),
+    },
     null,
-    {'name': 'Закрыто', 'neon': 0, 'muted': true, 'locked': true, 'c': const Color(0xFF263238)},
+    {'name': 'Закрыто', 'neon': 0, 'muted': true, 'cam': false, 'locked': true, 'c': const Color(0xFF263238)},
   ];
 
   final List<Map<String, dynamic>> _chat = [
@@ -75,8 +126,78 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   void dispose() {
     _pulseTimer?.cancel();
     _player?.dispose();
+    if (_cameraOn) SharedLiveCamera.release();
     _msgCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickHostAvatar() async {
+    final img = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (img != null) {
+      await UserSession.setAvatar(img.path);
+      if (mounted) setState(() {});
+    }
+  }
+
+  void _toggleCamera() {
+    setState(() {
+      _cameraOn = !_cameraOn;
+      if (!_cameraOn) {
+        SharedLiveCamera.release();
+      }
+    });
+  }
+
+  void _switchLens() {
+    setState(() {
+      _cameraOn = true;
+      _lensIndex = _lensIndex == 1 ? 0 : 1;
+    });
+  }
+
+  void _openHostControls() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF141620),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ListTile(
+            leading: Icon(_cameraOn ? Icons.videocam_off_rounded : Icons.videocam_rounded, color: const Color(0xFF00F0FF)),
+            title: Text(_cameraOn ? 'Выключить мою камеру' : 'Включить мою камеру в слоте', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            onTap: () {
+              Navigator.pop(ctx);
+              _toggleCamera();
+            },
+          ),
+          if (_cameraOn)
+            ListTile(
+              leading: const Icon(Icons.flip_camera_ios_rounded, color: Color(0xFF00F0FF)),
+              title: Text('Переключить камеру (${_lensIndex == 1 ? 'на заднюю' : 'на переднюю'})', style: const TextStyle(color: Colors.white)),
+              onTap: () {
+                Navigator.pop(ctx);
+                _switchLens();
+              },
+            ),
+          ListTile(
+            leading: Icon(_micMuted ? Icons.mic_rounded : Icons.mic_off_rounded, color: Colors.white),
+            title: Text(_micMuted ? 'Включить микрофон' : 'Выключить микрофон', style: const TextStyle(color: Colors.white)),
+            onTap: () {
+              setState(() => _micMuted = !_micMuted);
+              Navigator.pop(ctx);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_circle_rounded, color: Colors.amber),
+            title: const Text('Выбрать главное фото профиля', style: TextStyle(color: Colors.amber)),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pickHostAvatar();
+            },
+          ),
+        ]),
+      ),
+    );
   }
 
   void _spawnReaction(String emoji) {
@@ -161,22 +282,14 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                 const Spacer(),
                 if (_currentTrackName != null)
                   IconButton(
-                    icon: Icon(
-                      _isPlayingMusic ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded,
-                      color: const Color(0xFFFF2466),
-                      size: 30,
-                    ),
+                    icon: Icon(_isPlayingMusic ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded, color: const Color(0xFFFF2466), size: 30),
                     onPressed: () => _togglePause(setModal),
                   ),
               ]),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1A1D2B),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white10),
-                ),
+                decoration: BoxDecoration(color: const Color(0xFF1A1D2B), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
                 child: Row(children: [
                   Icon(_musicVolume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded, color: const Color(0xFF00F0FF), size: 20),
                   Expanded(
@@ -187,62 +300,54 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
                       activeColor: const Color(0xFF00F0FF),
                       inactiveColor: Colors.white24,
                       onChanged: (v) async {
-                        setModal(() => _musicVolume = v);
-                        setState(() => _musicVolume = v);
-                        await _player?.setVolume(v);
-                      },
-                    ),
-                  ),
-                  Text('${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                ]),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00F0FF),
-                    foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  onPressed: () => _pickAndAddTrack(setModal),
-                  icon: const Icon(Icons.upload_file_rounded, size: 20),
-                  label: const Text('+ Загрузить музыку / трек с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
-                ),
-              ),
-              const SizedBox(height: 14),
-              if (_myTracks.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    'Нажмите кнопку выше, чтобы загрузить свою музыку с телефона.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white54, fontSize: 12.5),
-                  ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 200),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _myTracks.length,
-                    itemBuilder: (c, i) {
-                      final t = _myTracks[i];
-                      final isCurrent = _currentTrackPath == t['path'];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: isCurrent ? const Color(0xFF1D2436) : const Color(0xFF1A1D2B),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white10),
-                        ),
-                        child: ListTile(
-                          dense: true,
-                          leading: Icon(isCurrent && _isPlayingMusic ? Icons.equalizer_rounded : Icons.music_note_rounded, color: isCurrent ? const Color(0xFF00F0FF) : Colors.white70),
-                          title: Text(t['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                            IconButton(
+setModal(() => _musicVolume = v);
+setState(() => _musicVolume = v);
+await _player?.setVolume(v);
+},
+),
+),
+Text('${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+]),
+),
+const SizedBox(height: 10),
+SizedBox(
+width: double.infinity,
+height: 46,
+child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+onPressed: () => _pickAndAddTrack(setModal),
+icon: const Icon(Icons.upload_file_rounded, size: 20),
+label: const Text('+ Загрузить музыку / трек с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+),
+),
+const SizedBox(height: 14),
+if (_myTracks.isEmpty)
+const Padding(
+padding: EdgeInsets.symmetric(vertical: 16),
+child: Text('Нажмите кнопку выше, чтобы загрузить свою музыку с телефона.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+)
+else
+ConstrainedBox(
+constraints: const BoxConstraints(maxHeight: 200),
+child: ListView.builder(
+shrinkWrap: true,
+itemCount: _myTracks.length,
+itemBuilder: (c, i) {
+final t = _myTracks[i];
+final isCurrent = _currentTrackPath == t['path'];
+return Container(
+margin: const EdgeInsets.only(bottom: 8),
+decoration: BoxDecoration(
+color: isCurrent ? const Color(0xFF1D2436) : const Color(0xFF1A1D2B),
+borderRadius: BorderRadius.circular(12),
+border: Border.all(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white10),
+),
+child: ListTile(
+dense: true,
+leading: Icon(isCurrent && _isPlayingMusic ? Icons.equalizer_rounded : Icons.music_note_rounded, color: isCurrent ? const Color(0xFF00F0FF) : Colors.white70),
+title: Text(t['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+IconButton(
 icon: Icon(isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white),
 onPressed: () => isCurrent ? _togglePause(setModal) : _playTrack(t['name']!, t['path']!, setModal),
 ),
@@ -336,11 +441,7 @@ _sendGift(name, cost, seatIndex: seatIndex);
 child: Container(
 margin: const EdgeInsets.symmetric(horizontal: 4),
 padding: const EdgeInsets.symmetric(vertical: 12),
-decoration: BoxDecoration(
-color: const Color(0xFF1B1E2C),
-borderRadius: BorderRadius.circular(14),
-border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4)),
-),
+decoration: BoxDecoration(color: const Color(0xFF1B1E2C), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))),
 child: Column(children: [
 Text(name.split(' ').last, style: const TextStyle(fontSize: 24)),
 const SizedBox(height: 4),
@@ -370,7 +471,15 @@ ListTile(
 leading: const Icon(Icons.person_add_alt_1_rounded, color: Color(0xFF00F0FF)),
 title: const Text('Пригласить гостя на это место', style: TextStyle(color: Colors.white)),
 onTap: () {
-setState(() => _seats[index] = {'name': 'Гость #${index + 1}', 'neon': 0, 'muted': false, 'locked': false, 'c': const Color(0xFF00695C)});
+setState(() => _seats[index] = {
+'name': 'Гость #${index + 1}',
+'neon': 0,
+'muted': false,
+'cam': true,
+'locked': false,
+'photo': 'unsplash.com',
+'c': const Color(0xFF00695C),
+});
 Navigator.pop(ctx);
 },
 ),
@@ -378,7 +487,7 @@ ListTile(
 leading: const Icon(Icons.lock_outline_rounded, color: Colors.amber),
 title: const Text('Закрыть кресло на замок', style: TextStyle(color: Colors.amber)),
 onTap: () {
-setState(() => _seats[index] = {'name': 'Закрыто', 'neon': 0, 'muted': true, 'locked': true, 'c': const Color(0xFF263238)});
+setState(() => _seats[index] = {'name': 'Закрыто', 'neon': 0, 'muted': true, 'cam': false, 'locked': true, 'c': const Color(0xFF263238)});
 Navigator.pop(ctx);
 },
 ),
@@ -407,6 +516,14 @@ _openGiftsSheet(seatIndex: index);
 },
 ),
 ListTile(
+leading: Icon(seat['cam'] == true ? Icons.videocam_rounded : Icons.videocam_off_rounded, color: const Color(0xFF00E676)),
+title: Text(seat['cam'] == true ? 'Выключить камеру участника' : 'Включить камеру участника', style: const TextStyle(color: Colors.white)),
+onTap: () {
+setState(() => seat['cam'] = !(seat['cam'] == true));
+Navigator.pop(ctx);
+},
+),
+ListTile(
 leading: Icon(seat['muted'] == true ? Icons.mic_rounded : Icons.mic_off_rounded, color: Colors.white),
 title: Text(seat['muted'] == true ? 'Включить микрофон' : 'Отключить микрофон', style: const TextStyle(color: Colors.white)),
 onTap: () {
@@ -424,6 +541,20 @@ Navigator.pop(ctx);
 ),
 ]),
 ),
+);
+}
+Widget _buildHostAvatar(String initials, double radius) {
+final path = UserSession.avatarPath;
+if (path != null && File(path).existsSync()) {
+return CircleAvatar(
+radius: radius,
+backgroundImage: FileImage(File(path)),
+);
+}
+return CircleAvatar(
+radius: radius,
+backgroundColor: const Color(0xFF10121A),
+child: Text(initials, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: radius * 0.58)),
 );
 }
 @override
@@ -452,11 +583,13 @@ children: [
 Padding(
 padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
 child: Row(children: [
-Container(
+GestureDetector(
+onTap: _pickHostAvatar,
+child: Container(
 padding: const EdgeInsets.fromLTRB(4, 4, 10, 4),
 decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), borderRadius: BorderRadius.circular(24), border: Border.all(color: Colors.white12)),
 child: Row(children: [
-CircleAvatar(radius: 16, backgroundColor: const Color(0xFF161926), child: Text(hostInitials, style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.w900, fontSize: 11))),
+_buildHostAvatar(hostInitials, 16),
 const SizedBox(width: 7),
 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 Text(UserSession.displayName, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
@@ -472,6 +605,7 @@ Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)
 const SizedBox(width: 8),
 Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFF2466), borderRadius: BorderRadius.circular(14)), child: const Text('Эфир', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold))),
 ]),
+),
 ),
 const Spacer(),
 Container(
@@ -516,9 +650,10 @@ child: const Row(children: [Icon(Icons.shield_rounded, color: Color(0xFF00F0FF),
 ),
 ]),
 ),
-const SizedBox(height: 10),
+const SizedBox(height: 8),
+// Центральный слот ведущего с главным фото или живой камерой
 GestureDetector(
-onTap: () => setState(() => _micMuted = !_micMuted),
+onTap: _openHostControls,
 child: Column(children: [
 Stack(clipBehavior: Clip.none, children: [
 AnimatedContainer(
@@ -527,26 +662,56 @@ padding: const EdgeInsets.all(3.5),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
 gradient: const LinearGradient(colors: [Color(0xFF00F0FF), Color(0xFFFF2466)]),
-boxShadow: [if (!_micMuted) BoxShadow(color: const Color(0xFF00F0FF).withOpacity(_pulse ? 0.65 : 0.2), blurRadius: _pulse ? 24 : 10, spreadRadius: _pulse ? 4 : 1)],
+boxShadow: [if (!_micMuted || _cameraOn) BoxShadow(color: const Color(0xFF00F0FF).withOpacity(_pulse ? 0.65 : 0.2), blurRadius: _pulse ? 24 : 10, spreadRadius: _pulse ? 4 : 1)],
 ),
-child: CircleAvatar(radius: 38, backgroundColor: const Color(0xFF10121A), child: Text(hostInitials, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22))),
+child: _cameraOn
+? ClipOval(
+child: SizedBox(
+width: 82,
+height: 82,
+child: LiveCameraView(lensIndex: _lensIndex, releaseOnDispose: false),
+),
+)
+: _buildHostAvatar(hostInitials, 41),
+),
+if (_cameraOn)
+Positioned(
+top: -2,
+left: -4,
+child: GestureDetector(
+onTap: _switchLens,
+child: Container(
+padding: const EdgeInsets.all(5),
+decoration: const BoxDecoration(color: Color(0xFF00F0FF), shape: BoxShape.circle),
+child: const Icon(Icons.flip_camera_ios_rounded, color: Colors.black, size: 14),
+),
+),
 ),
 Positioned(
-bottom: -2, right: -2,
-child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676), shape: BoxShape.circle), child: Icon(_micMuted ? Icons.mic_off_rounded : Icons.mic_rounded, color: Colors.black, size: 13)),
+bottom: -2,
+right: -2,
+child: Container(
+padding: const EdgeInsets.all(4),
+decoration: BoxDecoration(color: _micMuted ? const Color(0xFFFF2466) : const Color(0xFF00E676), shape: BoxShape.circle),
+child: Icon(_micMuted ? Icons.mic_off_rounded : Icons.mic_rounded, color: Colors.black, size: 13),
+),
 ),
 ]),
-const SizedBox(height: 6),
+const SizedBox(height: 5),
 Text(widget.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12.5)),
-const Text('Ведущий', style: TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.w600)),
+Text(
+_cameraOn ? 'Ведущий • Камера ВКЛ' : 'Ведущий • Нажмите для фото/камеры',
+style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 10.5, fontWeight: FontWeight.w600),
+),
 ]),
 ),
-const SizedBox(height: 12),
+const SizedBox(height: 10),
+// 8 слотов участников с главными фото и индикатором камеры
 Padding(
 padding: const EdgeInsets.symmetric(horizontal: 10),
 child: GridView.builder(
 shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: 8,
-gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 10, crossAxisSpacing: 8, childAspectRatio: 0.78),
+gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 0.78),
 itemBuilder: (ctx, i) {
 final seat = _seats[i];
 if (seat == null) {
@@ -571,6 +736,8 @@ const Text('Закрыто', style: TextStyle(color: Colors.amber, fontSize: 10)
 }
 final sName = seat['name'] as String;
 final muted = seat['muted'] == true;
+final camOn = seat['cam'] == true;
+final photoUrl = seat['photo'] as String?;
 return GestureDetector(
 onTap: () => _onSeatTap(i),
 child: Column(children: [
@@ -580,12 +747,38 @@ duration: const Duration(milliseconds: 500),
 padding: const EdgeInsets.all(2),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
-border: Border.all(color: muted ? Colors.white24 : const Color(0xFF00F0FF), width: 1.5),
+border: Border.all(color: camOn ? const Color(0xFFFF2466) : (muted ? Colors.white24 : const Color(0xFF00F0FF)), width: 1.6),
 boxShadow: [if (!muted && _pulse) BoxShadow(color: const Color(0xFF00F0FF).withOpacity(0.4), blurRadius: 10)],
 ),
-child: CircleAvatar(radius: 25, backgroundColor: seat['c'] as Color, child: Text(sName.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
+child: CircleAvatar(
+radius: 25,
+backgroundColor: seat['c'] as Color,
+backgroundImage: photoUrl != null ? NetworkImage(photoUrl) : null,
+child: photoUrl == null
+? Text(sName.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))
+: null,
 ),
-if (muted) Positioned(bottom: -2, right: -2, child: Container(padding: const EdgeInsets.all(3), decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle), child: const Icon(Icons.mic_off_rounded, color: Colors.white, size: 10))),
+),
+if (camOn)
+Positioned(
+top: -2,
+left: -2,
+child: Container(
+padding: const EdgeInsets.all(3),
+decoration: const BoxDecoration(color: Color(0xFF00F0FF), shape: BoxShape.circle),
+child: const Icon(Icons.videocam_rounded, color: Colors.black, size: 10),
+),
+),
+if (muted)
+Positioned(
+bottom: -2,
+right: -2,
+child: Container(
+padding: const EdgeInsets.all(3),
+decoration: const BoxDecoration(color: Color(0xFFFF2466), shape: BoxShape.circle),
+child: const Icon(Icons.mic_off_rounded, color: Colors.white, size: 10),
+),
+),
 ]),
 const SizedBox(height: 3),
 Text(sName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
@@ -649,6 +842,20 @@ decoration: const InputDecoration(hintText: 'Введите сообщ...', hint
 ),
 GestureDetector(onTap: _sendMsg, child: const Icon(Icons.send_rounded, color: Color(0xFF00F0FF), size: 19)),
 ]),
+),
+),
+const SizedBox(width: 6),
+// Кнопка включения/переключения камеры ведущего
+GestureDetector(
+onTap: _toggleCamera,
+onLongPress: _switchLens,
+child: Container(
+padding: const EdgeInsets.all(9),
+decoration: BoxDecoration(
+color: _cameraOn ? const Color(0xFF00F0FF).withOpacity(0.28) : Colors.white.withOpacity(0.1),
+shape: BoxShape.circle,
+),
+child: Icon(_cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, color: _cameraOn ? const Color(0xFF00F0FF) : Colors.white, size: 19),
 ),
 ),
 const SizedBox(width: 6),
