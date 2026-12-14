@@ -379,7 +379,96 @@ setModal(() {});
 ),
 );
 }
-void _sendMsg() {
+  void _openShareSheet() {
+    final friends = [
+      {'name': 'Шахноза', 'nick': '@shaxhnoza_live', 'status': 'Подписчик • В сети', 'c': const Color(0xFF00796B)},
+      {'name': 'Болексын', 'nick': '@boleksyn_pro', 'status': 'Друг • В сети', 'c': const Color(0xFF2E7D32)},
+      {'name': 'Айгерим', 'nick': '@aigerim_vip', 'status': 'Подписчик', 'c': const Color(0xFF880E4F)},
+      {'name': 'Makosya', 'nick': '@makosya_kz', 'status': 'Друг • В сети', 'c': const Color(0xFF1565C0)},
+      {'name': 'Диана', 'nick': '@diana_kz', 'status': 'Подписчик', 'c': const Color(0xFF4A148C)},
+      {'name': 'Наргиз', 'nick': '@nargiz_star', 'status': 'Друг', 'c': const Color(0xFFD84315)},
+    ];
+    final sentTo = <String>{};
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF141620),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                const Icon(Icons.reply_rounded, color: Color(0xFF00F0FF), size: 22),
+                const SizedBox(width: 8),
+                const Text('Поделиться эфиром', style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900)),
+                const Spacer(),
+                IconButton(icon: const Icon(Icons.close_rounded, color: Colors.white54), onPressed: () => Navigator.pop(ctx)),
+              ]),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Друзья и подписчики Stream Live:', style: TextStyle(color: Colors.white54, fontSize: 12)),
+              ),
+              const SizedBox(height: 10),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 260),
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: friends.length,
+                  itemBuilder: (c, i) {
+                    final f = friends[i];
+                    final nick = f['nick'] as String;
+                    final isSent = sentTo.contains(nick);
+                    final name = f['name'] as String;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                      leading: CircleAvatar(
+                        radius: 20,
+                        backgroundColor: f['c'] as Color,
+                        child: Text(name.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+                      ),
+                      title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5)),
+                      subtitle: Text('${f['status']} • $nick', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                      trailing: SizedBox(
+                        height: 32,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: isSent ? Colors.white12 : const Color(0xFFFF2466),
+                            foregroundColor: isSent ? Colors.white60 : Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: isSent
+                              ? null
+                              : () {
+                                  setModal(() => sentTo.add(nick));
+                                  setState(() {
+                                    _shares++;
+                                    _chat.add({
+                                      'user': UserSession.displayName,
+                                      'lvl': 'VIP',
+                                      'text': 'пригласил(-а) в эфир $name ($nick)',
+                                      'isHost': false,
+                                      'system': true,
+                                    });
+                                  });
+                                },
+                          child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _sendMsg() {
 final t = _msgCtrl.text.trim();
 if (t.isEmpty) return;
 setState(() {
@@ -477,7 +566,7 @@ setState(() => _seats[index] = {
 'muted': false,
 'cam': true,
 'locked': false,
-'photo': 'unsplash.com',
+'photo': 'https://unsplash.com',
 'c': const Color(0xFF00695C),
 });
 Navigator.pop(ctx);
@@ -597,9 +686,6 @@ Row(children: [
 const Icon(Icons.favorite_rounded, color: Color(0xFFFF2466), size: 12),
 const SizedBox(width: 3),
 Text('$_likes', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold)),
-const SizedBox(width: 6),
-const Icon(Icons.bolt_rounded, color: Color(0xFF00F0FF), size: 12),
-Text('$_hostNeon', style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
 ]),
 ]),
 const SizedBox(width: 8),
@@ -887,12 +973,7 @@ child: const Icon(Icons.card_giftcard_rounded, color: Colors.white, size: 19),
 ),
 const SizedBox(width: 6),
 GestureDetector(
-onTap: () {
-setState(() => _shares++);
-ScaffoldMessenger.of(context).showSnackBar(
-const SnackBar(content: Text('Ссылка на прямой эфир скопирована!')),
-);
-},
+onTap: _openShareSheet,
 child: Stack(
 clipBehavior: Clip.none,
 children: [
