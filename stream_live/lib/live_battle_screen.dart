@@ -1,5 +1,3 @@
-import 'dart:math';
-import 'live_reactions.dart';
 import 'platform_revenue.dart';
 import 'dart:async';
 import 'dart:math';
@@ -30,25 +28,6 @@ class LiveBattleScreen extends StatefulWidget {
 }
 
 class _LiveBattleScreenState extends State<LiveBattleScreen> {
-  bool _showEmojiWheel = false;
-  final List<FloatingEmojiItem> _floatingEmojis = [];
-  int _emojiSeq = 0;
-
-  void _triggerSticker(StickerDef st) {
-    final rnd = Random();
-    setState(() {
-      _floatingEmojis.add(FloatingEmojiItem(
-        id: ++_emojiSeq,
-        emoji: st.emoji,
-        label: st.name,
-        glow: st.glow,
-        startX: 0.15 + rnd.nextDouble() * 0.2,
-        drift: 16,
-        size: 56,
-      ));
-    });
-  }
-
   bool _isPkBattle = false, _x3Active = true, _lkConnected = false;
   int _leftScore = 3077, _rightScore = 4448, _galleryCount = 0, _likes = 2800, _lensIndex = 1;
   String? _activeGiftBanner;
@@ -306,20 +285,7 @@ GestureDetector(onTap: () => setState(() => _isPkBattle = !_isPkBattle), child: 
 const SizedBox(width: 6),
 GestureDetector(onTap: () => _sendGift('Роза 🌹', 50, 100), child: const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Text('🌹', style: TextStyle(fontSize: 18)))),
 const SizedBox(width: 6),
-GestureDetector(
-                      onTap: () => setState(() => _showEmojiWheel = !_showEmojiWheel),
-                      child: Container(
-                        padding: const EdgeInsets.all(9),
-                        decoration: BoxDecoration(
-                          color: _showEmojiWheel ? const Color(0xFFFF2466).withOpacity(0.35) : Colors.black45,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: _showEmojiWheel ? const Color(0xFF00F0FF) : Colors.white24),
-                        ),
-                        child: const Text('😊', style: TextStyle(fontSize: 17)),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(onTap: _openGifts, child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFFFE2C55), child: Icon(Icons.card_giftcard, color: Colors.white, size: 19))),
+GestureDetector(onTap: _openGifts, child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFFFE2C55), child: Icon(Icons.card_giftcard, color: Colors.white, size: 19))),
 const SizedBox(width: 6),
 const CircleAvatar(radius: 18, backgroundColor: Colors.black54, child: Icon(Icons.reply, color: Colors.white, size: 19)),
 ]),
