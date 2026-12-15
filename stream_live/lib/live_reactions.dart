@@ -11,21 +11,21 @@ class StickerDef {
 }
 
 const List<StickerDef> allStreamStickers = [
-  StickerDef(id: 'dragon', emoji: '🐲', name: 'Неон-Дракон', glow: Color(0xFFFF2466)),
-  StickerDef(id: 'king', emoji: '👑§', name: 'Король Эфира', glow: Colors.amber),
-  StickerDef(id: 'bolt', emoji: '⚡', name: 'Разряд NEON', glow: Color(0xFF00F0FF)),
+  StickerDef(id: 'dragon', emoji: '🐲', name: 'Дракон', glow: Color(0xFFFF2466)),
+  StickerDef(id: 'king', emoji: '👑', name: 'Король', glow: Colors.amber),
+  StickerDef(id: 'bolt', emoji: '⚡', name: 'NEON', glow: Color(0xFF00F0FF)),
   StickerDef(id: 'fire', emoji: '🔥', name: 'Огонь', glow: Color(0xFFFF6D00)),
-  StickerDef(id: 'laugh', emoji: '🤣', name: 'До слёз', glow: Colors.amberAccent),
-  StickerDef(id: 'heart', emoji: '💖', name: 'Супет-лайк', glow: Color(0xFFFF2466)),
+  StickerDef(id: 'laugh', emoji: '🤣', name: 'Смех', glow: Colors.amberAccent),
+  StickerDef(id: 'heart', emoji: '💖', name: 'Лайк', glow: Color(0xFFFF2466)),
   StickerDef(id: 'ninja', emoji: '🥷', name: 'Тень', glow: Color(0xFF00E5FF)),
-  StickerDef(id: 'robot', emoji: '🤖', name: 'Кибер-Бот', glow: Color(0xFF00E676)),
+  StickerDef(id: 'robot', emoji: '🤖', name: 'Бот', glow: Color(0xFF00E676)),
   StickerDef(id: 'alien', emoji: '👾', name: 'Геймер', glow: Color(0xFFD500F9)),
-  StickerDef(id: 'rocket', emoji: '🚀', name: 'В Тон!', glow: Color(0xFFFF3D00)),
+  StickerDef(id: 'rocket', emoji: '🚀', name: 'В Топ', glow: Color(0xFFFF3D00)),
   StickerDef(id: 'clap', emoji: '👏', name: 'Браво', glow: Color(0xFF00F0FF)),
-  StickerDef(id: 'party', emoji: '🎉', name: 'Салют&, glow: Colors.pinkAccent),
-  StickerDef(id: 'cool', emoji: '😍', name: 'На стиле', glow: Color(0xFF00B0FF)),
-  StickerDef(id: 'love', emoji: '😍', name: 'Влюблён', glow: Color(0xFFFF1744)),
-  StickerDef(id: 'bomb', emoji: '💥', name: 'Бум!', glow: Colors.orangeAccent),
+  StickerDef(id: 'party', emoji: '🎉', name: 'Салют', glow: Colors.pinkAccent),
+  StickerDef(id: 'cool', emoji: '😎', name: 'Стиль', glow: Color(0xFF00B0FF)),
+  StickerDef(id: 'love', emoji: '😍', name: 'Любовь', glow: Color(0xFFFF1744)),
+  StickerDef(id: 'bomb', emoji: '💥', name: 'Бум', glow: Colors.orangeAccent),
   StickerDef(id: 'wolf', emoji: '🐺', name: 'Волк', glow: Color(0xFF00F0FF)),
 ];
 
@@ -38,15 +38,15 @@ class QuickStickersStore {
     if (saved != null && saved.length == 6) quickIds = saved;
   }
 
-  static Future<void> setSlot(int slotIndex, String stickerId) async {
-    if (slotIndex < 0 || slotIndex >= 6) return;
-    quickIds[slotIndex] = stickerId;
+  static Future<void> setSlot(int idx, String stickerId) async {
+    if (idx < 0 || idx >= 6) return;
+    quickIds[idx] = stickerId;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setStringList('sl_quick_stickers', quickIds);
   }
 
   static List<StickerDef> getQuickStickers() {
-    return quickIds.generate((ii) => allStreamStickers.firstWhere((s) => s.id == quickIds[ii], orElse: () => allStreamStickers.first));
+    return List.generate(6, (i) => allStreamStickers.firstWhere((s) => s.id == quickIds[i], orElse: () => allStreamStickers.first));
   }
 }
 
@@ -66,11 +66,13 @@ class LiveReactionsLayer extends StatelessWidget {
   final Function(int id) onComplete;
   const LiveReactionsLayer({super.key, required this.items, required this.onComplete});
 
-  @implements
-override
+  @override
   Widget build(BuildContext context) {
     return IgnorePointer(
-      child: Stack(fit: StackFit.expand, children: items.map((item) => _AnimatedHeroSticker(key: ValueKey(item.id), item: item, onDone: () => onComplete(item.id))),.toList()),
+      child: Stack(
+        fit: StackFit.expand,
+        children: items.map((item) => _AnimatedHeroSticker(key: ValueKey(item.id), item: item, onDone: () => onComplete(item.id))).toList(),
+      ),
     );
   }
 }
@@ -88,7 +90,7 @@ class _AnimatedHeroStickerState extends State<_AnimatedHeroSticker> with SingleT
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..forward().whenComplete(() { if (mounted) widget.onDone(); });
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..forward().whenComplete(() { if (mounted) widget.onDone(); });
   }
   @override
   void dispose() { _ctrl.dispose(); super.dispose(); }
@@ -101,25 +103,27 @@ class _AnimatedHeroStickerState extends State<_AnimatedHeroSticker> with SingleT
         final t = _ctrl.value;
         final bounce = t < 0.2 ? Curves.elasticOut.transform((t / 0.2).clamp(0.0, 1.0)) : 1.0 + sin(t * pi * 3) * 0.08;
         final opacity = t < 0.1 ? (t / 0.1) : (t > 0.78 ? (1.0 - (t - 0.78) / 0.22) : 1.0);
-        final top = size.height * 0.19 - (t * 45);
-        final wobble = sin(t * pi * 4) * 0.12;
         return Positioned(
-          top: top,
-          left: (size.width / 2) - 58,
+          top: size.height * 0.19 - (t * 45),
+          left: (size.width / 2) - 54,
           child: Opacity(
             opacity: opacity.clamp(0.0, 1.0),
             child: Transform.rotate(
-              angle: wobble,
+              angle: sin(t * pi * 4) * 0.12,
               child: Transform.scale(
                 scale: bounce,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Container(
-                    width: 96, height: 96,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [widget.item.glow.withOpacity(0.55), widget.item.glow.withOpacity(0.12), Colors.transparent]), boxShadow: [BoxShadow(color: widget.item.glow.withOpacity(0.6), blurRadius: 26, spreadRadius: 3)]),
-                    child: Center(child: Text(widget.item.emoji, style: const TextStyle(fontSize: 58))),
+                    width: 92, height: 92,
+                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [widget.item.glow.withOpacity(0.55), Colors.transparent]), boxShadow: [BoxShadow(color: widget.item.glow.withOpacity(0.6), blurRadius: 24)]),
+                    child: Center(child: Text(widget.item.emoji, style: const TextStyle(fontSize: 54))),
                   ),
                   if (widget.item.label.isNotEmpty)
-                    Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3), decoration: BoxDecoration(color: Colors.black.withOpacity(0.75), borderRadius: BorderRadius.circular(12), border: Border.all(color: widget.item.glow.withOpacity(0.8))), child: Text(widget.item.label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900))),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(12), border: Border.all(color: widget.item.glow)),
+                      child: Text(widget.item.label, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                    ),
                 ]),
               ),
             ),
@@ -153,16 +157,33 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [const Icon(Icons.auto_awesome_rounded, color: Color(0xFF00F0FF), size: 20), const SizedBox(width: 8), Text('Смена быстрого стикера ##${slotIndex + 1}', style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900))]),
+          Text('Слот #${slotIndex + 1} • Выберите быстрый стикер', style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900)),
           const SizedBox(height: 12),
-          SizedBox(height: 230, child: GridView.builder(itemCount: allStreamStickers.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 0.9), itemBuilder: (c, i) {
-            final st = allStreamStickers[i];
-            final sel = QuickStickersStore.quickIds[slotIndex] == st.id;
-            return GestureDetector(
-              onTap: () async { await QuickStickersStore.setSlot(slotIndex, st.id); if (mounted) setState(() {}); if (ctx.mounted) Navigator.pop(ctx); },
-              child: Container(decoration: BoxDecoration(color: sel ? st.glow.withOpacity(0.25) : const Color(0xFF1B1E2C), borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? st.glow : Colors.white12, width: 1.3)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(st.emoji, style: const TextStyle(fontSize: 28)), const SizedBox(height: 3), Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold))])),
-            );
-          })),
+          SizedBox(
+            height: 220,
+            child: GridView.builder(
+              itemCount: allStreamStickers.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 8, crossAxisSpacing: 8, childAspectRatio: 0.9),
+              itemBuilder: (c, i) {
+                final st = allStreamStickers[i];
+                final sel = QuickStickersStore.quickIds[slotIndex] == st.id;
+                return GestureDetector(
+                  onTap: () async {
+                    await QuickStickersStore.setSlot(slotIndex, st.id);
+                    if (mounted) setState(() {});
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(color: sel ? st.glow.withOpacity(0.25) : const Color(0xFF1B1E2C), borderRadius: BorderRadius.circular(14), border: Border.all(color: sel ? st.glow : Colors.white12)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(st.emoji, style: const TextStyle(fontSize: 26)),
+                      Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                );
+              },
+            ),
+          ),
         ]),
       ),
     );
@@ -173,8 +194,22 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
       onTap: () => widget.onTrigger(st),
       onLongPress: () => _openSlotEditor(idx),
       child: Stack(clipBehavior: Clip.none, children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF131826).withOpacity(0.95), border: Border.all(color: st.glow.withOpacity(0.85), width: 1.6), boxShadow: [BoxShadow(color: st.glow.withOpacity(0.35), blurRadius: 10)]), child: Center(child: Text(st.emoji, style: const TextStyle(fontSize: 25)))),
-        Positioned(bottom: -2, right: -2, child: GestureDetector(onTap: () => _openSlotEditor(idx), child: Container(padding: const EdgeInsets.all(2.5), decoration: BoxDecoration(color: const Color(0xFF0D111C), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF00F0FF), width: 1)), child: const Icon(Icons.sync_rounded, color: Color(0xFF00F0DF), size: 10)))),
+        Container(
+          width: 46, height: 46,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF131826), border: Border.all(color: st.glow, width: 1.5), boxShadow: [BoxShadow(color: st.glow.withOpacity(0.35), blurRadius: 8)]),
+          child: Center(child: Text(st.emoji, style: const TextStyle(fontSize: 24))),
+        ),
+        Positioned(
+          bottom: -2, right: -2,
+          child: GestureDetector(
+            onTap: () => _openSlotEditor(idx),
+            child: Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(color: const Color(0xFF0D111C), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF00F0FF))),
+              child: const Icon(Icons.sync_rounded, color: Color(0xFF00F0FF), size: 10),
+            ),
+          ),
+        ),
       ]),
     );
   }
@@ -187,34 +222,43 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned(right: 0, top: 0, bottom: 0, width: 175, child: CustomPaint(painter: _RadialWheelPainter())),
         Positioned(right: 18, top: 10, child: _slotBubble(0, list[0])),
-        Positioned(right: 104, top: 52, child: _slotBubble(1, list[1])),
-        Positioned(right: 104, top: 162, child: _slotBubble(2, list[2])),
-        Positioned(right: 18, top: 208, child: _slotBubble(3, list[3])),
-        Positioned(right: 48, top: 76, child: _slotBubble(4, list[4])),
-        Positioned(right: 48, top: 142, child: _slotBubble(5, list[5])),
-        Positioned(right: 0, top: 112, child: GestureDetector(onTap: widget.onClose, child: Container(width: 24, height: 46, decoration: BoxDecoration(color: const Color(0xFF1A2236), borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)), border: Border.all(color: const Color(0xFF00F0DF).withOpacity(0.7))), child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 20))))),
-      ]),
-    );
-  }
+Positioned(right: 104, top: 52, child: _slotBubble(1, list[1])),
+Positioned(right: 104, top: 162, child: _slotBubble(2, list[2])),
+Positioned(right: 18, top: 208, child: _slotBubble(3, list[3])),
+Positioned(right: 48, top: 76, child: _slotBubble(4, list[4])),
+Positioned(right: 48, top: 142, child: _slotBubble(5, list[5])),
+Positioned(
+right: 0, top: 112,
+child: GestureDetector(
+onTap: widget.onClose,
+child: Container(
+width: 24, height: 46,
+decoration: BoxDecoration(color: const Color(0xFF1A2236), borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)), border: Border.all(color: const Color(0xFF00F0FF))),
+child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 20),
+),
+),
+),
+]),
+);
 }
-
+}
 class _RadialWheelPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width, size.height / 2);
-    final outerRect = Rect.fromCircle(center: center, radius: size.height / 2);
-    final innerRect = Rect.fromCircle(center: center, radius: size.height * 0.28);
-    final bgPaint = Paint()..color: const Color(0xFF0D121F).withOpacity(0.92);
-    final borderPaint = Paint()..color: const Color(0xFF00F0FF).withOpacity(0.55)..style = PaintingStyle.stroke..strokeWidth = 1.6;
-    final path = Path()..moveTo(center.dx, center.dy - size.height / 2)..arcTo(outerRect, -pi / 2, -pi, false)..lineTo(center.dx, center.dy + size.height / 2)..close();
-    canvas.drawPath(path, bgPaint);
-    canvas.drawPath(path, borderPaint);
-    canvas.drawArc(innerRect, -pi / 2, -pi, false, borderPaint);
-    for (final deg in [-135.0, -180.0, 135.0]) {
-      final rad = deg * pi / 180;
-      canvas.drawLine(Offset(center.dx + cos(rad) * (size.height * 0.28), center.dy + sin(rad) * (size.height * 0.28)), Offset(center.dx + cos(rad) * (size.height / 2), center.dy + sin(rad) * (size.height / 2)), borderPaint);
-    }
-  }
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+@override
+void paint(Canvas canvas, Size size) {
+final center = Offset(size.width, size.height / 2);
+final outerRect = Rect.fromCircle(center: center, radius: size.height / 2);
+final innerRect = Rect.fromCircle(center: center, radius: size.height * 0.28);
+final bg = Paint()..color = const Color(0xFF0D121F).withOpacity(0.92)..style = PaintingStyle.fill;
+final bd = Paint()..color = const Color(0xFF00F0FF).withOpacity(0.55)..style = PaintingStyle.stroke..strokeWidth = 1.6;
+final path = Path()..moveTo(center.dx, center.dy - size.height / 2)..arcTo(outerRect, -pi / 2, -pi, false)..lineTo(center.dx, center.dy + size.height / 2)..close();
+canvas.drawPath(path, bg);
+canvas.drawPath(path, bd);
+canvas.drawArc(innerRect, -pi / 2, -pi, false, bd);
+for (final deg in [-135.0, -180.0, 135.0]) {
+final rad = deg * pi / 180;
+canvas.drawLine(Offset(center.dx + cos(rad) * (size.height * 0.28), center.dy + sin(rad) * (size.height * 0.28)), Offset(center.dx + cos(rad) * (size.height / 2), center.dy + sin(rad) * (size.height / 2)), bd);
+}
+}
+@override
+bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
