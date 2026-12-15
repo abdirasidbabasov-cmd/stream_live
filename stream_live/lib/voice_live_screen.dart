@@ -200,7 +200,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     );
   }
 
-  void _spawnReaction(String emoji) {
+  void _triggerSticker(QuickStickersStore.getQuickStickers().last) {
     final rnd = Random();
     setState(() {
       _floatingEmojis.add(FloatingEmojiItem(
