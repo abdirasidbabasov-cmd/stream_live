@@ -31,7 +31,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'queen_win',
     name: 'Победа!',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/queen_win.gif',
     fallbackEmoji: '🙌',
     glow: Color(0xFFFFD54F),
     soundType: 'fanfare',
@@ -39,7 +39,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'cyber_cool',
     name: 'На стиле',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/cyber_cool.gif',
     fallbackEmoji: '😎',
     glow: Color(0xFF00F0FF),
     soundType: 'zap',
@@ -47,7 +47,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'lady_lux',
     name: 'Шикарно',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/lady_lux.gif',
     fallbackEmoji: '✨',
     glow: Color(0xFFE040FB),
     soundType: 'chime',
@@ -55,7 +55,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'shock_boy',
     name: 'Ой-ой!',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/shock_boy.gif',
     fallbackEmoji: '😱',
     glow: Color(0xFF40C4FF),
     soundType: 'laugh',
@@ -63,7 +63,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'facepalm',
     name: 'Ну да...',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/facepalm.gif',
     fallbackEmoji: '🤦‍♀️',
     glow: Color(0xFFFF5277),
     soundType: 'clap',
@@ -71,7 +71,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'neon_love',
     name: 'Супер!',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/neon_love.gif',
     fallbackEmoji: '👍',
     glow: Color(0xFFFF2466),
     soundType: 'chime',
@@ -79,7 +79,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'dj_pro',
     name: 'Ржач',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/dj_pro.gif',
     fallbackEmoji: '🤣',
     glow: Color(0xFF00E676),
     soundType: 'laugh',
@@ -87,7 +87,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'wave_hi',
     name: 'Привет!',
-    gifUrl: 'https://giphy.com',
+    gifUrl: 'assets/stickers/wave_hi.gif',
     fallbackEmoji: '👋',
     glow: Color(0xFF00F0FF),
     soundType: 'fanfare',
@@ -239,7 +239,7 @@ class AnimatedChibiSticker extends StatelessWidget {
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
               )
-            : Image.network(
+            : Image.asset(
                 sticker.gifUrl,
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
