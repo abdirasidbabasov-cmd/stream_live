@@ -11,7 +11,7 @@ import 'package:video_player/video_player.dart';
 class StickerDef {
   final String id;
   final String name;
-  final String imageUrl;
+  final String gifUrl;
   final String fallbackEmoji;
   final Color glow;
   final String soundType;
@@ -19,19 +19,19 @@ class StickerDef {
   const StickerDef({
     required this.id,
     required this.name,
-    required this.imageUrl,
+    required this.gifUrl,
     required this.fallbackEmoji,
     required this.glow,
     required this.soundType,
   });
 }
 
-// Детализированные чиби-персонажи в стиле ваших референсов
+// Настоящие анимированные GIF-стикеры персонажей (60 FPS)
 const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'queen_win',
     name: 'Победа!',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '🙌',
     glow: Color(0xFFFFD54F),
     soundType: 'fanfare',
@@ -39,7 +39,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'cyber_cool',
     name: 'На стиле',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '😎',
     glow: Color(0xFF00F0FF),
     soundType: 'zap',
@@ -47,7 +47,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'lady_lux',
     name: 'Шикарно',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '✨',
     glow: Color(0xFFE040FB),
     soundType: 'chime',
@@ -55,7 +55,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'shock_boy',
     name: 'Ой-ой!',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '😱',
     glow: Color(0xFF40C4FF),
     soundType: 'laugh',
@@ -63,7 +63,7 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'facepalm',
     name: 'Ну да...',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '🤦‍♀️',
     glow: Color(0xFFFF5277),
     soundType: 'clap',
@@ -71,23 +71,23 @@ const List<StickerDef> allStreamStickers = [
   StickerDef(
     id: 'neon_love',
     name: 'Супер!',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '👍',
     glow: Color(0xFFFF2466),
     soundType: 'chime',
   ),
   StickerDef(
     id: 'dj_pro',
-    name: 'Звук Топ',
-    imageUrl: 'https://dicebear.com',
-    fallbackEmoji: '🎧',
+    name: 'Ржач',
+    gifUrl: 'https://giphy.com',
+    fallbackEmoji: '🤣',
     glow: Color(0xFF00E676),
-    soundType: 'zap',
+    soundType: 'laugh',
   ),
   StickerDef(
     id: 'wave_hi',
     name: 'Привет!',
-    imageUrl: 'https://dicebear.com',
+    gifUrl: 'https://giphy.com',
     fallbackEmoji: '👋',
     glow: Color(0xFF00F0FF),
     soundType: 'fanfare',
@@ -102,7 +102,7 @@ class StickerSoundEngine {
     HapticFeedback.mediumImpact();
     if (!soundEnabled) return;
     try {
-      final file = File('${Directory.systemTemp.path}/sl_hero_$type.wav');
+      final file = File('${Directory.systemTemp.path}/sl_gif_$type.wav');
       if (!await file.exists()) {
         await file.writeAsBytes(_buildWavBytes(type), flush: true);
       }
@@ -178,10 +178,10 @@ class QuickStickersStore {
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList('sl_hero_stickers_v2');
+    final saved = prefs.getStringList('sl_gif_stickers_v3');
     if (saved != null && saved.length == 6) quickIds = saved;
     for (int i = 0; i < 6; i++) {
-      final p = prefs.getString('sl_custom_sticker_$i');
+      final p = prefs.getString('sl_custom_gif_$i');
       if (p != null && File(p).existsSync()) {
         customPaths['slot_$i'] = p;
       }
@@ -193,15 +193,15 @@ class QuickStickersStore {
     quickIds[idx] = stickerId;
     customPaths.remove('slot_$idx');
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('sl_hero_stickers_v2', quickIds);
-    await prefs.remove('sl_custom_sticker_$idx');
+    await prefs.setStringList('sl_gif_stickers_v3', quickIds);
+    await prefs.remove('sl_custom_gif_$idx');
   }
 
   static Future<void> setCustomSlot(int idx, String filePath) async {
     if (idx < 0 || idx >= 6) return;
     customPaths['slot_$idx'] = filePath;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('sl_custom_sticker_$idx', filePath);
+    await prefs.setString('sl_custom_gif_$idx', filePath);
   }
 
   static List<StickerDef> getQuickStickers() {
@@ -212,7 +212,7 @@ class QuickStickersStore {
   }
 }
 
-class AnimatedChibiSticker extends StatefulWidget {
+class AnimatedChibiSticker extends StatelessWidget {
   final StickerDef sticker;
   final String? customFilePath;
   final double size;
@@ -227,58 +227,24 @@ class AnimatedChibiSticker extends StatefulWidget {
   });
 
   @override
-  State<AnimatedChibiSticker> createState() => _AnimatedChibiStickerState();
-}
-
-class _AnimatedChibiStickerState extends State<AnimatedChibiSticker> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
-    if (widget.activeLoop) {
-      _ctrl.repeat(reverse: true);
-    } else {
-      _ctrl.forward();
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) {
-        final t = _ctrl.value;
-        final dy = sin(t * pi) * -3.5;
-        final tilt = sin(t * pi * 2) * 0.06;
-        final pulse = 1.0 + sin(t * pi) * 0.06;
-        return Transform.translate(
-          offset: Offset(0, dy),
-          child: Transform.rotate(
-            angle: tilt,
-            child: Transform.scale(scale: pulse, child: child),
-          ),
-        );
-      },
+    final hasCustom = customFilePath != null && File(customFilePath!).existsSync();
+    return ClipOval(
       child: SizedBox(
-        width: widget.size,
-        height: widget.size,
-        child: widget.customFilePath != null && File(widget.customFilePath!).existsSync()
-            ? ClipOval(
-                child: Image.file(File(widget.customFilePath!), fit: BoxFit.cover),
+        width: size,
+        height: size,
+        child: hasCustom
+            ? Image.file(
+                File(customFilePath!),
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
               )
             : Image.network(
-                widget.sticker.imageUrl,
-                fit: BoxFit.contain,
+                sticker.gifUrl,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
                 errorBuilder: (_, __, ___) => Center(
-                  child: Text(widget.sticker.fallbackEmoji, style: TextStyle(fontSize: widget.size * 0.65)),
+                  child: Text(sticker.fallbackEmoji, style: TextStyle(fontSize: size * 0.62)),
                 ),
               ),
       ),
@@ -294,90 +260,98 @@ class FloatingEmojiItem {
   final double drift;
   final double size;
 
-FloatingEmojiItem({
-required this.id,
-required this.sticker,
-this.customFilePath,
-required this.startX,
-required this.drift,
-required this.size,
-});
+  FloatingEmojiItem({
+    required this.id,
+    required this.sticker,
+    this.customFilePath,
+    required this.startX,
+    required this.drift,
+    required this.size,
+  });
 }
+
 class LiveReactionsLayer extends StatelessWidget {
-final List<FloatingEmojiItem> items;
-final Function(int id) onComplete;
-const LiveReactionsLayer({super.key, required this.items, required this.onComplete});
-@override
-Widget build(BuildContext context) {
-return IgnorePointer(
-child: Stack(
-fit: StackFit.expand,
-children: items
-.map((item) => _AnimatedHeroSticker(key: ValueKey(item.id), item: item, onDone: () => onComplete(item.id)))
-.toList(),
-),
-);
+  final List<FloatingEmojiItem> items;
+  final Function(int id) onComplete;
+
+  const LiveReactionsLayer({super.key, required this.items, required this.onComplete});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+        children: items
+            .map((item) => _AnimatedHeroSticker(key: ValueKey(item.id), item: item, onDone: () => onComplete(item.id)))
+            .toList(),
+      ),
+    );
+  }
 }
-}
+
 class _AnimatedHeroSticker extends StatefulWidget {
-final FloatingEmojiItem item;
-final VoidCallback onDone;
-const _AnimatedHeroSticker({super.key, required this.item, required this.onDone});
-@override
-State<_AnimatedHeroSticker> createState() => _AnimatedHeroStickerState();
+  final FloatingEmojiItem item;
+  final VoidCallback onDone;
+
+  const _AnimatedHeroSticker({super.key, required this.item, required this.onDone});
+
+  @override
+  State<_AnimatedHeroSticker> createState() => _AnimatedHeroStickerState();
 }
+
 class _AnimatedHeroStickerState extends State<_AnimatedHeroSticker> with SingleTickerProviderStateMixin {
-late final AnimationController _ctrl;
-@override
-void initState() {
-super.initState();
-_ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))
-..forward().whenComplete(() {
-if (mounted) widget.onDone();
-});
-}
-@override
-void dispose() {
-_ctrl.dispose();
-super.dispose();
-}
-@override
-Widget build(BuildContext context) {
-final size = MediaQuery.of(context).size;
-final st = widget.item.sticker;
-return AnimatedBuilder(
-animation: _ctrl,
-builder: (context, child) {
-final t = _ctrl.value;
-final bounce = t < 0.2 ? Curves.elasticOut.transform((t / 0.2).clamp(0.0, 1.0)) : 1.0 + sin(t * pi * 3) * 0.06;
-final opacity = t < 0.1 ? (t / 0.1) : (t > 0.78 ? (1.0 - (t - 0.78) / 0.22) : 1.0);
+  late final AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+      ..forward().whenComplete(() {
+        if (mounted) widget.onDone();
+      });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final st = widget.item.sticker;
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, child) {
+        final t = _ctrl.value;
+final bounce = t < 0.2 ? Curves.elasticOut.transform((t / 0.2).clamp(0.0, 1.0)) : 1.0;
+final opacity = t < 0.1 ? (t / 0.1) : (t > 0.8 ? (1.0 - (t - 0.8) / 0.2) : 1.0);
 return Positioned(
-top: size.height * 0.16 - (t * 42),
+top: size.height * 0.16 - (t * 36),
 left: (size.width / 2) - 68,
 child: Opacity(
 opacity: opacity.clamp(0.0, 1.0),
-child: Transform.rotate(
-angle: sin(t * pi * 4) * 0.08,
 child: Transform.scale(
 scale: bounce,
 child: Column(mainAxisSize: MainAxisSize.min, children: [
 Container(
-width: 136,
-height: 136,
+width: 132,
+height: 132,
+padding: const EdgeInsets.all(4),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
-gradient: RadialGradient(colors: [st.glow.withOpacity(0.55), st.glow.withOpacity(0.1), Colors.transparent]),
-boxShadow: [BoxShadow(color: st.glow.withOpacity(0.5), blurRadius: 28)],
+border: Border.all(color: st.glow, width: 2.5),
+boxShadow: [BoxShadow(color: st.glow.withOpacity(0.65), blurRadius: 26, spreadRadius: 2)],
 ),
-child: Center(
 child: AnimatedChibiSticker(
 sticker: st,
 customFilePath: widget.item.customFilePath,
-size: 124,
+size: 122,
 activeLoop: true,
 ),
 ),
-),
+const SizedBox(height: 6),
 Container(
 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
 decoration: BoxDecoration(
@@ -396,7 +370,6 @@ Text(st.name, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeig
 ]),
 ),
 ),
-),
 );
 },
 );
@@ -407,9 +380,9 @@ final Function(StickerDef sticker) onTrigger;
 final VoidCallback onClose;
 const RadialQuickStickerWheel({super.key, required this.onTrigger, required this.onClose});
 @override
-State<RadialQuickStickerWheel> createState() => _RadialQuickStickerWheelState();
+State createState() => _RadialQuickStickerWheelState();
 }
-class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> with TickerProviderStateMixin {
+class _RadialQuickStickerWheelState extends State with TickerProviderStateMixin {
 late final AnimationController _rollCtrl;
 late final AnimationController _shimmerCtrl;
 int _pressedIdx = -1;
@@ -417,8 +390,8 @@ int _pressedIdx = -1;
 void initState() {
 super.initState();
 _rollCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
-_shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
-QuickStickersStore.load().then((_) {
+shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+QuickStickersStore.load().then(() {
 if (mounted) setState(() {});
 });
 }
@@ -428,11 +401,11 @@ _rollCtrl.dispose();
 _shimmerCtrl.dispose();
 super.dispose();
 }
-Future<void> _rollOutClose() async {
+Future _rollOutClose() async {
 await _rollCtrl.reverse();
 if (mounted) widget.onClose();
 }
-void _openSlotEditor(int slotIndex) {
+void openSlotEditor(int slotIndex) {
 showModalBottomSheet(
 context: context,
 backgroundColor: const Color(0xFF141620),
@@ -441,7 +414,7 @@ builder: (ctx) => Padding(
 padding: const EdgeInsets.all(16),
 child: Column(mainAxisSize: MainAxisSize.min, children: [
 Row(children: [
-Text('Слот #${slotIndex + 1} • Выберите героя', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
+Text('Слот #${slotIndex + 1} • Анимированный стикер', style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900)),
 const Spacer(),
 TextButton.icon(
 onPressed: () async {
@@ -453,7 +426,7 @@ if (ctx.mounted) Navigator.pop(ctx);
 }
 },
 icon: const Icon(Icons.add_photo_alternate_rounded, color: Color(0xFF00F0FF), size: 18),
-label: const Text('Свой стикер', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12)),
+label: const Text('Свой GIF', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12)),
 ),
 ]),
 const SizedBox(height: 10),
@@ -480,7 +453,7 @@ border: Border.all(color: sel ? st.glow : Colors.white12),
 ),
 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
 AnimatedChibiSticker(sticker: st, size: 48, activeLoop: true),
-const SizedBox(height: 2),
+const SizedBox(height: 3),
 Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
 ]),
 ),
@@ -493,15 +466,15 @@ Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextSty
 );
 }
 Widget _dynamicCell(int idx, StickerDef st, double counterAngle, double shimmerPhase) {
-final isPressed = _pressedIdx == idx;
+final isPressed = pressedIdx == idx;
 final idlePulse = 1.0 + sin(shimmerPhase * 2 * pi + idx * 1.1) * 0.045;
 final scale = isPressed ? 1.24 : idlePulse;
 final customPath = QuickStickersStore.customPaths['slot$idx'];
 return Transform.rotate(
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => _pressedIdx = idx),
-onTapUp: (_) {
+onTapDown: (_) => setState(() => pressedIdx = idx),
+onTapUp: () {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
 });
@@ -518,32 +491,22 @@ child: Stack(clipBehavior: Clip.none, children: [
 Container(
 width: 52,
 height: 52,
+padding: const EdgeInsets.all(2),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
-gradient: RadialGradient(
-center: const Alignment(-0.35, -0.4),
-radius: 0.95,
-colors: [
-Colors.white.withOpacity(isPressed ? 0.45 : 0.24),
-st.glow.withOpacity(isPressed ? 0.35 : 0.14),
-const Color(0xFF0A0F1C).withOpacity(0.55),
-],
-),
+color: Colors.white.withOpacity(0.14),
 border: Border.all(
-color: isPressed ? Colors.white : st.glow.withOpacity(0.85),
-width: isPressed ? 2.0 : 1.4,
+color: isPressed ? Colors.white : st.glow.withOpacity(0.9),
+width: isPressed ? 2.0 : 1.5,
 ),
 boxShadow: [
 BoxShadow(
-color: st.glow.withOpacity(isPressed ? 0.75 : 0.32),
+color: st.glow.withOpacity(isPressed ? 0.75 : 0.35),
 blurRadius: isPressed ? 16 : 9,
-spreadRadius: isPressed ? 2 : 0,
 ),
 ],
 ),
-child: Center(
 child: AnimatedChibiSticker(sticker: st, customFilePath: customPath, size: 46, activeLoop: true),
-),
 ),
 Positioned(
 bottom: -2,
@@ -669,7 +632,7 @@ child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 2
 );
 }
 }
-class _SemiCircleClipper extends CustomClipper<Path> {
+class _SemiCircleClipper extends CustomClipper {
 @override
 Path getClip(Size size) {
 final center = Offset(size.width, size.height / 2);
@@ -681,7 +644,7 @@ return Path()
 ..close();
 }
 @override
-bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+bool shouldReclip(covariant CustomClipper oldClipper) => false;
 }
 class _DynamicGlassWheelPainter extends CustomPainter {
 final double shimmerPhase;
