@@ -543,8 +543,8 @@ int _pressedIdx = -1;
 void initState() {
 super.initState();
 _rollCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
-shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
-QuickStickersStore.load().then(() {
+_shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+QuickStickersStore.load().then((_) {
 if (mounted) setState(() {});
 });
 }
@@ -610,8 +610,8 @@ final scale = isPressed ? 1.24 : idlePulse;
 return Transform.rotate(
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => pressedIdx = idx),
-onTapUp: () {
+onTapDown: (_) => setState(() => _pressedIdx = idx),
+onTapUp: (_) {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
 });
