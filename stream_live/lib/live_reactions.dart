@@ -304,7 +304,7 @@ required this.size,
 });
 }
 class LiveReactionsLayer extends StatelessWidget {
-final List items;
+final List<FloatingEmojiItem> items;
 final Function(int id) onComplete;
 const LiveReactionsLayer({super.key, required this.items, required this.onComplete});
 @override
@@ -407,9 +407,9 @@ final Function(StickerDef sticker) onTrigger;
 final VoidCallback onClose;
 const RadialQuickStickerWheel({super.key, required this.onTrigger, required this.onClose});
 @override
-State createState() => _RadialQuickStickerWheelState();
+State<RadialQuickStickerWheel> createState() => _RadialQuickStickerWheelState();
 }
-class _RadialQuickStickerWheelState extends State with TickerProviderStateMixin {
+class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> with TickerProviderStateMixin {
 late final AnimationController _rollCtrl;
 late final AnimationController _shimmerCtrl;
 int _pressedIdx = -1;
@@ -428,7 +428,7 @@ _rollCtrl.dispose();
 _shimmerCtrl.dispose();
 super.dispose();
 }
-Future _rollOutClose() async {
+Future<void> _rollOutClose() async {
 await _rollCtrl.reverse();
 if (mounted) widget.onClose();
 }
@@ -493,14 +493,14 @@ Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextSty
 );
 }
 Widget _dynamicCell(int idx, StickerDef st, double counterAngle, double shimmerPhase) {
-final isPressed = pressedIdx == idx;
+final isPressed = _pressedIdx == idx;
 final idlePulse = 1.0 + sin(shimmerPhase * 2 * pi + idx * 1.1) * 0.045;
 final scale = isPressed ? 1.24 : idlePulse;
 final customPath = QuickStickersStore.customPaths['slot$idx'];
 return Transform.rotate(
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => pressedIdx = idx),
+onTapDown: (_) => setState(() => _pressedIdx = idx),
 onTapUp: () {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
@@ -669,7 +669,7 @@ child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 2
 );
 }
 }
-class _SemiCircleClipper extends CustomClipper {
+class _SemiCircleClipper extends CustomClipper<Path> {
 @override
 Path getClip(Size size) {
 final center = Offset(size.width, size.height / 2);
@@ -681,7 +681,7 @@ return Path()
 ..close();
 }
 @override
-bool shouldReclip(covariant CustomClipper oldClipper) => false;
+bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 class _DynamicGlassWheelPainter extends CustomPainter {
 final double shimmerPhase;
