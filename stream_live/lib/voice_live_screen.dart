@@ -293,7 +293,7 @@ final friends = [
 {'name': 'Диана', 'nick': '@diana_kz', 'status': 'Подписчик', 'c': const Color(0xFF4A148C)},
 {'name': 'Наргиз', 'nick': '@nargiz_star', 'status': 'Друг', 'c': const Color(0xFFD84315)},
 ];
-final sentTo = {};
+final List<String> sentTo = [];
 showModalBottomSheet(
 context: context,
 backgroundColor: const Color(0xFF141620),
