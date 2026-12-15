@@ -310,7 +310,7 @@ child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 2
 );
 }
 }
-class _SemiCircleClipper extends CustomClipper {
+class _SemiCircleClipper extends CustomClipper<Path> {
 @override
 Path getClip(Size size) {
 final center = Offset(size.width, size.height / 2);
@@ -322,7 +322,7 @@ return Path()
 ..close();
 }
 @override
-bool shouldReclip(covariant CustomClipper oldClipper) => false;
+bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 class _GlassWheelPainter extends CustomPainter {
 @override
