@@ -654,7 +654,7 @@ final hostInitials = UserSession.displayName.length >= 2
 return Scaffold(
 backgroundColor: const Color(0xFF080A10),
 body: GestureDetector(
-onDoubleTap: () => _triggerSticker(QuickStickersStore.getQuickStickers().last),
+onDoubleTap: () => _triggerSticker(QuickStickersStore.getQuickStickers().last,
 child: Stack(
 fit: StackFit.expand,
 children: [
