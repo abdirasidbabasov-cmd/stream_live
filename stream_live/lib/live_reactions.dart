@@ -341,7 +341,7 @@ height: 132,
 padding: const EdgeInsets.all(4),
 decoration: BoxDecoration(
 shape: BoxShape.circle,
-border: Border.all(color: st.glow, width: 2.5),
+border: Border.all(color: Colors.white24, width: 1.5),
 boxShadow: [BoxShadow(color: st.glow.withOpacity(0.65), blurRadius: 26, spreadRadius: 2)],
 ),
 child: AnimatedChibiSticker(
