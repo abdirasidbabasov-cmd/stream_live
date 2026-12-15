@@ -200,20 +200,6 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     );
   }
 
-  void _spawnReaction(String emoji) {
-    final rnd = Random();
-    setState(() {
-      _floatingEmojis.add(FloatingEmojiItem(
-        id: ++_emojiSeq,
-        emoji: emoji,
-        startX: 0.08 + rnd.nextDouble() * 0.28,
-        drift: 14 + rnd.nextDouble() * 18,
-        size: 26 + rnd.nextDouble() * 10,
-      ));
-      if (emoji == '❤️') _likes++;
-    });
-  }
-
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
     final picked = await ImagePicker().pickMedia();
     if (picked == null) return;
