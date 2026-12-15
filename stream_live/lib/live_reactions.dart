@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -142,11 +143,28 @@ class RadialQuickStickerWheel extends StatefulWidget {
   State<RadialQuickStickerWheel> createState() => _RadialQuickStickerWheelState();
 }
 
-class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
+class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> with SingleTickerProviderStateMixin {
+  late final AnimationController _anim;
+
   @override
   void initState() {
     super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 380),
+    )..forward();
     QuickStickersStore.load().then((_) { if (mounted) setState(() {}); });
+  }
+
+  @override
+  void dispose() {
+    _anim.dispose();
+    super.dispose();
+  }
+
+  Future<void> _smoothClose() async {
+    await _anim.reverse();
+    if (mounted) widget.onClose();
   }
 
   void _openSlotEditor(int slotIndex) {
@@ -195,9 +213,14 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
       onLongPress: () => _openSlotEditor(idx),
       child: Stack(clipBehavior: Clip.none, children: [
         Container(
-          width: 46, height: 46,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF131826), border: Border.all(color: st.glow, width: 1.5), boxShadow: [BoxShadow(color: st.glow.withOpacity(0.35), blurRadius: 8)]),
-          child: Center(child: Text(st.emoji, style: const TextStyle(fontSize: 24))),
+          width: 44, height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withOpacity(0.10),
+            border: Border.all(color: st.glow.withOpacity(0.85), width: 1.4),
+            boxShadow: [BoxShadow(color: st.glow.withOpacity(0.28), blurRadius: 8)],
+          ),
+          child: Center(child: Text(st.emoji, style: const TextStyle(fontSize: 23))),
         ),
         Positioned(
           bottom: -2, right: -2,
@@ -205,58 +228,142 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> {
             onTap: () => _openSlotEditor(idx),
             child: Container(
               padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: const Color(0xFF0D111C), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF00F0FF))),
-              child: const Icon(Icons.sync_rounded, color: Color(0xFF00F0FF), size: 10),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final list = QuickStickersStore.getQuickStickers();
-    return SizedBox(
-      width: 195, height: 270,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(right: 0, top: 0, bottom: 0, width: 175, child: CustomPaint(painter: _RadialWheelPainter())),
-        Positioned(right: 18, top: 10, child: _slotBubble(0, list[0])),
-Positioned(right: 104, top: 52, child: _slotBubble(1, list[1])),
-Positioned(right: 104, top: 162, child: _slotBubble(2, list[2])),
-Positioned(right: 18, top: 208, child: _slotBubble(3, list[3])),
-Positioned(right: 48, top: 76, child: _slotBubble(4, list[4])),
-Positioned(right: 48, top: 142, child: _slotBubble(5, list[5])),
-Positioned(
-right: 0, top: 112,
-child: GestureDetector(
-onTap: widget.onClose,
-child: Container(
-width: 24, height: 46,
-decoration: BoxDecoration(color: const Color(0xFF1A2236), borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)), border: Border.all(color: const Color(0xFF00F0FF))),
-child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 20),
+              decoration: BoxDecoration(color: const Color(0xFF0D111C).withOpacity(0.85), shape: BoxShape.circle, border: Border.all(color: const Color(0xFF00F0FF))),
+child: const Icon(Icons.sync_rounded, color: Color(0xFF00F0FF), size: 9.5),
 ),
 ),
 ),
 ]),
 );
 }
+@override
+Widget build(BuildContext context) {
+final list = QuickStickersStore.getQuickStickers();
+final curve = CurvedAnimation(parent: _anim, curve: Curves.easeOutBack, reverseCurve: Curves.easeInCubic);
+return AnimatedBuilder(
+animation: curve,
+builder: (context, child) {
+final v = curve.value.clamp(0.0, 1.15);
+final slideX = (1.0 - v.clamp(0.0, 1.0)) * 185.0;
+final rotAngle = (1.0 - v.clamp(0.0, 1.0)) * 0.45;
+return Transform.translate(
+offset: Offset(slideX, 0),
+child: Opacity(
+opacity: v.clamp(0.0, 1.0),
+child: Transform.rotate(
+alignment: Alignment.centerRight,
+angle: rotAngle,
+child: child,
+),
+),
+);
+},
+child: SizedBox(
+width: 190,
+height: 280,
+child: Stack(
+clipBehavior: Clip.none,
+children: [
+// Стеклянный полукруглый сектор с размытием фона (Glassmorphism)
+Positioned(
+right: 0,
+top: 0,
+bottom: 0,
+width: 175,
+child: ClipPath(
+clipper: _SemiCircleClipper(),
+child: BackdropFilter(
+filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+child: CustomPaint(painter: _GlassWheelPainter()),
+),
+),
+),
+// 4 внешних слота строго внутри полукруга
+Positioned(right: 26, top: 18, child: _slotBubble(0, list[0])),
+Positioned(right: 102, top: 62, child: _slotBubble(1, list[1])),
+Positioned(right: 102, top: 172, child: _slotBubble(2, list[2])),
+Positioned(right: 26, top: 216, child: _slotBubble(3, list[3])),
+// 2 внутренних слота строго внутри малой дуги
+Positioned(right: 36, top: 82, child: _slotBubble(4, list[4])),
+Positioned(right: 36, top: 152, child: _slotBubble(5, list[5])),
+// Стеклянный язычок закрытия колеса справа
+Positioned(
+right: 0,
+top: 117,
+child: GestureDetector(
+onTap: _smoothClose,
+child: Container(
+width: 24,
+height: 46,
+decoration: BoxDecoration(
+color: Colors.white.withOpacity(0.14),
+borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
+border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.75)),
+),
+child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 20),
+),
+),
+),
+],
+),
+),
+);
 }
-class _RadialWheelPainter extends CustomPainter {
+}
+class _SemiCircleClipper extends CustomClipper {
+@override
+Path getClip(Size size) {
+final center = Offset(size.width, size.height / 2);
+final outerRect = Rect.fromCircle(center: center, radius: size.height / 2);
+return Path()
+..moveTo(center.dx, center.dy - size.height / 2)
+..arcTo(outerRect, -pi / 2, -pi, false)
+..lineTo(center.dx, center.dy + size.height / 2)
+..close();
+}
+@override
+bool shouldReclip(covariant CustomClipper oldClipper) => false;
+}
+class _GlassWheelPainter extends CustomPainter {
 @override
 void paint(Canvas canvas, Size size) {
 final center = Offset(size.width, size.height / 2);
 final outerRect = Rect.fromCircle(center: center, radius: size.height / 2);
-final innerRect = Rect.fromCircle(center: center, radius: size.height * 0.28);
-final bg = Paint()..color = const Color(0xFF0D121F).withOpacity(0.92)..style = PaintingStyle.fill;
-final bd = Paint()..color = const Color(0xFF00F0FF).withOpacity(0.55)..style = PaintingStyle.stroke..strokeWidth = 1.6;
-final path = Path()..moveTo(center.dx, center.dy - size.height / 2)..arcTo(outerRect, -pi / 2, -pi, false)..lineTo(center.dx, center.dy + size.height / 2)..close();
-canvas.drawPath(path, bg);
-canvas.drawPath(path, bd);
-canvas.drawArc(innerRect, -pi / 2, -pi, false, bd);
+final innerRect = Rect.fromCircle(center: center, radius: size.height * 0.27);
+// Полупрозрачная стеклянная заливка с легким неоновым бликом
+final glassFill = Paint()
+..shader = LinearGradient(
+begin: Alignment.topLeft,
+end: Alignment.bottomRight,
+colors: [
+Colors.white.withOpacity(0.16),
+const Color(0xFF00F0FF).withOpacity(0.08),
+const Color(0xFFFF2466).withOpacity(0.08),
+],
+).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+final borderPaint = Paint()
+..color = Colors.white.withOpacity(0.32)
+..style = PaintingStyle.stroke
+..strokeWidth = 1.3;
+final neonRimPaint = Paint()
+..color = const Color(0xFF00F0FF).withOpacity(0.55)
+..style = PaintingStyle.stroke
+..strokeWidth = 1.6;
+final path = Path()
+..moveTo(center.dx, center.dy - size.height / 2)
+..arcTo(outerRect, -pi / 2, -pi, false)
+..lineTo(center.dx, center.dy + size.height / 2)
+..close();
+canvas.drawPath(path, glassFill);
+canvas.drawPath(path, neonRimPaint);
+canvas.drawArc(innerRect, -pi / 2, -pi, false, borderPaint);
 for (final deg in [-135.0, -180.0, 135.0]) {
 final rad = deg * pi / 180;
-canvas.drawLine(Offset(center.dx + cos(rad) * (size.height * 0.28), center.dy + sin(rad) * (size.height * 0.28)), Offset(center.dx + cos(rad) * (size.height / 2), center.dy + sin(rad) * (size.height / 2)), bd);
+canvas.drawLine(
+Offset(center.dx + cos(rad) * (size.height * 0.27), center.dy + sin(rad) * (size.height * 0.27)),
+Offset(center.dx + cos(rad) * (size.height / 2), center.dy + sin(rad) * (size.height / 2)),
+borderPaint,
+);
 }
 }
 @override
