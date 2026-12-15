@@ -82,12 +82,10 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     setState(() {
       _floatingEmojis.add(FloatingEmojiItem(
         id: ++_emojiSeq,
-        emoji: st.emoji,
-        label: st.name,
-        glow: st.glow,
-        startX: 0.15 + rnd.nextDouble() * 0.2,
+        sticker: st,
+        startX: 0.25,
         drift: 16,
-        size: 56,
+        size: 120,
       ));
       if (st.id == 'heart') _likes++;
     });
