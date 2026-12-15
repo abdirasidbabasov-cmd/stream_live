@@ -200,6 +200,20 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     );
   }
 
+  void _spawnReaction(String emoji) {
+    final rnd = Random();
+    setState(() {
+      _floatingEmojis.add(FloatingEmojiItem(
+        id: ++_emojiSeq,
+        emoji: emoji,
+        startX: 0.08 + rnd.nextDouble() * 0.28,
+        drift: 14 + rnd.nextDouble() * 18,
+        size: 26 + rnd.nextDouble() * 10,
+      ));
+      if (emoji == '❤️') _likes++;
+    });
+  }
+
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
     final picked = await ImagePicker().pickMedia();
     if (picked == null) return;
@@ -640,7 +654,7 @@ final hostInitials = UserSession.displayName.length >= 2
 return Scaffold(
 backgroundColor: const Color(0xFF080A10),
 body: GestureDetector(
-onDoubleTap: () => _spawnReaction('❤️'),
+onDoubleTap: () => _triggerSticker(QuickStickersStore.getQuickStickers().last),
 child: Stack(
 fit: StackFit.expand,
 children: [
