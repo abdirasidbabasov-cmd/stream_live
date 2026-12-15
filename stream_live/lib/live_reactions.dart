@@ -360,8 +360,8 @@ return Transform.rotate(
 // Компенсируем вращение самого колеса, чтобы смайлик всегда оставался головой вверх!
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => pressedIdx = idx),
-onTapUp: () {
+onTapDown: (_) => setState(() => _pressedIdx = idx),
+onTapUp: (_) {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
 });
