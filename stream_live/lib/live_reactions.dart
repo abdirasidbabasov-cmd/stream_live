@@ -11,87 +11,26 @@ import 'package:video_player/video_player.dart';
 class StickerDef {
   final String id;
   final String name;
-  final String gifUrl;
-  final String fallbackEmoji;
-  final Color glow;
+  final String assetPath;
   final String soundType;
 
   const StickerDef({
     required this.id,
     required this.name,
-    required this.gifUrl,
-    required this.fallbackEmoji,
-    required this.glow,
+    required this.assetPath,
     required this.soundType,
   });
 }
 
-// Настоящие анимированные GIF-стикеры персонажей (60 FPS)
 const List<StickerDef> allStreamStickers = [
-  StickerDef(
-    id: 'queen_win',
-    name: 'Победа!',
-    gifUrl: 'assets/stickers/queen_win.gif',
-    fallbackEmoji: '🙌',
-    glow: Color(0xFFFFD54F),
-    soundType: 'fanfare',
-  ),
-  StickerDef(
-    id: 'cyber_cool',
-    name: 'На стиле',
-    gifUrl: 'assets/stickers/cyber_cool.gif',
-    fallbackEmoji: '😎',
-    glow: Color(0xFF00F0FF),
-    soundType: 'zap',
-  ),
-  StickerDef(
-    id: 'lady_lux',
-    name: 'Шикарно',
-    gifUrl: 'assets/stickers/lady_lux.gif',
-    fallbackEmoji: '✨',
-    glow: Color(0xFFE040FB),
-    soundType: 'chime',
-  ),
-  StickerDef(
-    id: 'shock_boy',
-    name: 'Ой-ой!',
-    gifUrl: 'assets/stickers/shock_boy.gif',
-    fallbackEmoji: '😱',
-    glow: Color(0xFF40C4FF),
-    soundType: 'laugh',
-  ),
-  StickerDef(
-    id: 'facepalm',
-    name: 'Ну да...',
-    gifUrl: 'assets/stickers/facepalm.gif',
-    fallbackEmoji: '🤦‍♀️',
-    glow: Color(0xFFFF5277),
-    soundType: 'clap',
-  ),
-  StickerDef(
-    id: 'neon_love',
-    name: 'Супер!',
-    gifUrl: 'assets/stickers/neon_love.gif',
-    fallbackEmoji: '👍',
-    glow: Color(0xFFFF2466),
-    soundType: 'chime',
-  ),
-  StickerDef(
-    id: 'dj_pro',
-    name: 'Ржач',
-    gifUrl: 'assets/stickers/dj_pro.gif',
-    fallbackEmoji: '🤣',
-    glow: Color(0xFF00E676),
-    soundType: 'laugh',
-  ),
-  StickerDef(
-    id: 'wave_hi',
-    name: 'Привет!',
-    gifUrl: 'assets/stickers/wave_hi.gif',
-    fallbackEmoji: '👋',
-    glow: Color(0xFF00F0FF),
-    soundType: 'fanfare',
-  ),
+  StickerDef(id: 'queen_win', name: 'Победа!', assetPath: 'assets/stickers/queen_win.gif', soundType: 'fanfare'),
+  StickerDef(id: 'cyber_cool', name: 'На стиле', assetPath: 'assets/stickers/cyber_cool.gif', soundType: 'zap'),
+  StickerDef(id: 'lady_lux', name: 'Шикарно', assetPath: 'assets/stickers/lady_lux.gif', soundType: 'chime'),
+  StickerDef(id: 'shock_boy', name: 'Ой-ой!', assetPath: 'assets/stickers/shock_boy.gif', soundType: 'laugh'),
+  StickerDef(id: 'facepalm', name: 'Ну да...', assetPath: 'assets/stickers/facepalm.gif', soundType: 'clap'),
+  StickerDef(id: 'neon_love', name: 'Супер!', assetPath: 'assets/stickers/neon_love.gif', soundType: 'chime'),
+  StickerDef(id: 'dj_pro', name: 'Ржач', assetPath: 'assets/stickers/dj_pro.gif', soundType: 'laugh'),
+  StickerDef(id: 'wave_hi', name: 'Привет!', assetPath: 'assets/stickers/wave_hi.gif', soundType: 'fanfare'),
 ];
 
 class StickerSoundEngine {
@@ -102,7 +41,7 @@ class StickerSoundEngine {
     HapticFeedback.mediumImpact();
     if (!soundEnabled) return;
     try {
-      final file = File('${Directory.systemTemp.path}/sl_gif_$type.wav');
+      final file = File('${Directory.systemTemp.path}/sl_stk_$type.wav');
       if (!await file.exists()) {
         await file.writeAsBytes(_buildWavBytes(type), flush: true);
       }
@@ -178,10 +117,10 @@ class QuickStickersStore {
 
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getStringList('sl_gif_stickers_v3');
+    final saved = prefs.getStringList('sl_clean_stickers_v4');
     if (saved != null && saved.length == 6) quickIds = saved;
     for (int i = 0; i < 6; i++) {
-      final p = prefs.getString('sl_custom_gif_$i');
+      final p = prefs.getString('sl_custom_stk_$i');
       if (p != null && File(p).existsSync()) {
         customPaths['slot_$i'] = p;
       }
@@ -193,15 +132,15 @@ class QuickStickersStore {
     quickIds[idx] = stickerId;
     customPaths.remove('slot_$idx');
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('sl_gif_stickers_v3', quickIds);
-    await prefs.remove('sl_custom_gif_$idx');
+    await prefs.setStringList('sl_clean_stickers_v4', quickIds);
+    await prefs.remove('sl_custom_stk_$idx');
   }
 
   static Future<void> setCustomSlot(int idx, String filePath) async {
     if (idx < 0 || idx >= 6) return;
     customPaths['slot_$idx'] = filePath;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('sl_custom_gif_$idx', filePath);
+    await prefs.setString('sl_custom_stk_$idx', filePath);
   }
 
   static List<StickerDef> getQuickStickers() {
@@ -216,38 +155,33 @@ class AnimatedChibiSticker extends StatelessWidget {
   final StickerDef sticker;
   final String? customFilePath;
   final double size;
-  final bool activeLoop;
 
   const AnimatedChibiSticker({
     super.key,
     required this.sticker,
     this.customFilePath,
-    this.size = 46,
-    this.activeLoop = true,
+    this.size = 48,
   });
 
   @override
   Widget build(BuildContext context) {
     final hasCustom = customFilePath != null && File(customFilePath!).existsSync();
-    return ClipOval(
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: hasCustom
-            ? Image.file(
+    return SizedBox(
+      width: size,
+      height: size,
+      child: hasCustom
+          ? ClipOval(
+              child: Image.file(
                 File(customFilePath!),
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
-              )
-            : Image.asset(
-                sticker.gifUrl,
-                fit: BoxFit.cover,
-                gaplessPlayback: true,
-                errorBuilder: (_, __, ___) => Center(
-                  child: Text(sticker.fallbackEmoji, style: TextStyle(fontSize: size * 0.62)),
-                ),
               ),
-      ),
+            )
+          : Image.asset(
+              sticker.assetPath,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+            ),
     );
   }
 }
@@ -305,7 +239,7 @@ class _AnimatedHeroStickerState extends State<_AnimatedHeroSticker> with SingleT
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2500))
       ..forward().whenComplete(() {
         if (mounted) widget.onDone();
       });
@@ -325,46 +259,35 @@ class _AnimatedHeroStickerState extends State<_AnimatedHeroSticker> with SingleT
       animation: _ctrl,
       builder: (context, child) {
         final t = _ctrl.value;
-final bounce = t < 0.2 ? Curves.elasticOut.transform((t / 0.2).clamp(0.0, 1.0)) : 1.0;
-final opacity = t < 0.1 ? (t / 0.1) : (t > 0.8 ? (1.0 - (t - 0.8) / 0.2) : 1.0);
-return Positioned(
-top: size.height * 0.16 - (t * 36),
-left: (size.width / 2) - 68,
-child: Opacity(
-opacity: opacity.clamp(0.0, 1.0),
-child: Transform.scale(
-scale: bounce,
-child: Column(mainAxisSize: MainAxisSize.min, children: [
-Container(
-width: 132,
-height: 132,
-padding: const EdgeInsets.all(4),
-decoration: BoxDecoration(
-shape: BoxShape.circle,
-border: Border.all(color: Colors.white24, width: 1.5),
-boxShadow: [BoxShadow(color: st.glow.withOpacity(0.65), blurRadius: 26, spreadRadius: 2)],
-),
-child: AnimatedChibiSticker(
-sticker: st,
-customFilePath: widget.item.customFilePath,
-size: 122,
-activeLoop: true,
-),
-),
-const SizedBox(height: 6),
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-decoration: BoxDecoration(
-color: Colors.black87,
-borderRadius: BorderRadius.circular(12),
-border: Border.all(color: st.glow),
-),
-child: Row(mainAxisSize: MainAxisSize.min, children: [
-if (StickerSoundEngine.soundEnabled) ...[
-Icon(Icons.volume_up_rounded, color: st.glow, size: 12),
+        final bounce = t < 0.2 ? Curves.elasticOut.transform((t / 0.2).clamp(0.0, 1.0)) : 1.0;
+        final opacity = t < 0.1 ? (t / 0.1) : (t > 0.8 ? (1.0 - (t - 0.8) / 0.2) : 1.0);
+        return Positioned(
+          top: size.height * 0.15 - (t * 36),
+          left: (size.width / 2) - 70,
+          child: Opacity(
+            opacity: opacity.clamp(0.0, 1.0),
+            child: Transform.scale(
+              scale: bounce,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                AnimatedChibiSticker(
+                  sticker: st,
+                  customFilePath: widget.item.customFilePath,
+                  size: 140,
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.75),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (StickerSoundEngine.soundEnabled) ...[
+const Icon(Icons.volume_up_rounded, color: Colors.white70, size: 12),
 const SizedBox(width: 4),
 ],
-Text(st.name, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+Text(st.name, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
 ]),
 ),
 ]),
@@ -380,41 +303,38 @@ final Function(StickerDef sticker) onTrigger;
 final VoidCallback onClose;
 const RadialQuickStickerWheel({super.key, required this.onTrigger, required this.onClose});
 @override
-State<RadialQuickStickerWheel> createState() => _RadialQuickStickerWheelState();
+State createState() => _RadialQuickStickerWheelState();
 }
-class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> with TickerProviderStateMixin {
+class _RadialQuickStickerWheelState extends State with TickerProviderStateMixin {
 late final AnimationController _rollCtrl;
-late final AnimationController _shimmerCtrl;
 int _pressedIdx = -1;
 @override
 void initState() {
 super.initState();
-_rollCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
-_shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
-QuickStickersStore.load().then((_) {
+rollCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 480))..forward();
+QuickStickersStore.load().then(() {
 if (mounted) setState(() {});
 });
 }
 @override
 void dispose() {
 _rollCtrl.dispose();
-_shimmerCtrl.dispose();
 super.dispose();
 }
-Future<void> _rollOutClose() async {
+Future _rollOutClose() async {
 await _rollCtrl.reverse();
 if (mounted) widget.onClose();
 }
-void _openSlotEditor(int slotIndex) {
+void openSlotEditor(int slotIndex) {
 showModalBottomSheet(
 context: context,
-backgroundColor: const Color(0xFF141620),
+backgroundColor: const Color(0xFF171922),
 shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
 builder: (ctx) => Padding(
 padding: const EdgeInsets.all(16),
 child: Column(mainAxisSize: MainAxisSize.min, children: [
 Row(children: [
-Text('Слот #${slotIndex + 1} • Анимированный стикер', style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w900)),
+Text('Слот #${slotIndex + 1} • Выберите стикер', style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900)),
 const Spacer(),
 TextButton.icon(
 onPressed: () async {
@@ -425,8 +345,8 @@ if (mounted) setState(() {});
 if (ctx.mounted) Navigator.pop(ctx);
 }
 },
-icon: const Icon(Icons.add_photo_alternate_rounded, color: Color(0xFF00F0FF), size: 18),
-label: const Text('Свой GIF', style: TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12)),
+icon: const Icon(Icons.add_photo_alternate_rounded, color: Colors.white, size: 18),
+label: const Text('Свой стикер', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
 ),
 ]),
 const SizedBox(height: 10),
@@ -447,12 +367,12 @@ if (ctx.mounted) Navigator.pop(ctx);
 },
 child: Container(
 decoration: BoxDecoration(
-color: sel ? st.glow.withOpacity(0.25) : const Color(0xFF1B1E2C),
+color: sel ? Colors.white.withOpacity(0.16) : const Color(0xFF212430),
 borderRadius: BorderRadius.circular(14),
-border: Border.all(color: sel ? st.glow : Colors.white12),
+border: Border.all(color: sel ? Colors.white70 : Colors.white12),
 ),
 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-AnimatedChibiSticker(sticker: st, size: 48, activeLoop: true),
+AnimatedChibiSticker(sticker: st, size: 52),
 const SizedBox(height: 3),
 Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.bold)),
 ]),
@@ -465,16 +385,14 @@ Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextSty
 ),
 );
 }
-Widget _dynamicCell(int idx, StickerDef st, double counterAngle, double shimmerPhase) {
-final isPressed = _pressedIdx == idx;
-final idlePulse = 1.0 + sin(shimmerPhase * 2 * pi + idx * 1.1) * 0.045;
-final scale = isPressed ? 1.24 : idlePulse;
+Widget _glassCell(int idx, StickerDef st, double counterAngle) {
+final isPressed = pressedIdx == idx;
 final customPath = QuickStickersStore.customPaths['slot$idx'];
 return Transform.rotate(
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => _pressedIdx = idx),
-onTapUp: (_) {
+onTapDown: (_) => setState(() => pressedIdx = idx),
+onTapUp: () {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
 });
@@ -484,29 +402,25 @@ widget.onTrigger(st);
 onTapCancel: () => setState(() => _pressedIdx = -1),
 onLongPress: () => _openSlotEditor(idx),
 child: AnimatedScale(
-scale: scale,
-duration: const Duration(milliseconds: 150),
+scale: isPressed ? 1.22 : 1.0,
+duration: const Duration(milliseconds: 140),
 curve: Curves.easeOutBack,
 child: Stack(clipBehavior: Clip.none, children: [
+// Чистая стеклянная ячейка без неоновых обводок
 Container(
-width: 52,
-height: 52,
-padding: const EdgeInsets.all(2),
+width: 54,
+height: 54,
 decoration: BoxDecoration(
 shape: BoxShape.circle,
-color: Colors.white.withOpacity(0.14),
+color: Colors.white.withOpacity(isPressed ? 0.24 : 0.10),
 border: Border.all(
-color: isPressed ? Colors.white : st.glow.withOpacity(0.9),
-width: isPressed ? 2.0 : 1.5,
+color: Colors.white.withOpacity(isPressed ? 0.65 : 0.22),
+width: 1.2,
 ),
-boxShadow: [
-BoxShadow(
-color: st.glow.withOpacity(isPressed ? 0.75 : 0.35),
-blurRadius: isPressed ? 16 : 9,
 ),
-],
+child: Center(
+child: AnimatedChibiSticker(sticker: st, customFilePath: customPath, size: 48),
 ),
-child: AnimatedChibiSticker(sticker: st, customFilePath: customPath, size: 46, activeLoop: true),
 ),
 Positioned(
 bottom: -2,
@@ -516,11 +430,11 @@ onTap: () => _openSlotEditor(idx),
 child: Container(
 padding: const EdgeInsets.all(2.5),
 decoration: BoxDecoration(
-color: const Color(0xFF0D111C).withOpacity(0.9),
+color: const Color(0xFF181A22).withOpacity(0.92),
 shape: BoxShape.circle,
-border: Border.all(color: const Color(0xFF00F0FF), width: 1.1),
+border: Border.all(color: Colors.white38, width: 1.0),
 ),
-child: const Icon(Icons.sync_rounded, color: Color(0xFF00F0FF), size: 9.5),
+child: const Icon(Icons.sync_rounded, color: Colors.white70, size: 9.5),
 ),
 ),
 ),
@@ -538,13 +452,12 @@ curve: Curves.easeOutBack,
 reverseCurve: Curves.easeInBack,
 );
 return AnimatedBuilder(
-animation: Listenable.merge([rollCurve, _shimmerCtrl]),
+animation: rollCurve,
 builder: (context, _) {
 final v = rollCurve.value;
 final slideX = (1.0 - v.clamp(0.0, 1.0)) * 195.0;
 final wheelAngle = (1.0 - v) * pi;
 final opacity = v.clamp(0.0, 1.0);
-final shimmerPhase = _shimmerCtrl.value;
 return Transform.translate(
 offset: Offset(slideX, 0),
 child: Opacity(
@@ -571,17 +484,17 @@ clipper: _SemiCircleClipper(),
 child: BackdropFilter(
 filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
 child: CustomPaint(
-painter: _DynamicGlassWheelPainter(shimmerPhase: shimmerPhase),
+painter: _CleanGlassWheelPainter(),
 ),
 ),
 ),
 ),
-Positioned(right: 26, top: 20, child: _dynamicCell(0, list[0], -wheelAngle, shimmerPhase)),
-Positioned(right: 106, top: 64, child: _dynamicCell(1, list[1], -wheelAngle, shimmerPhase)),
-Positioned(right: 106, top: 178, child: _dynamicCell(2, list[2], -wheelAngle, shimmerPhase)),
-Positioned(right: 26, top: 222, child: _dynamicCell(3, list[3], -wheelAngle, shimmerPhase)),
-Positioned(right: 38, top: 86, child: _dynamicCell(4, list[4], -wheelAngle, shimmerPhase)),
-Positioned(right: 38, top: 156, child: _dynamicCell(5, list[5], -wheelAngle, shimmerPhase)),
+Positioned(right: 26, top: 20, child: _glassCell(0, list[0], -wheelAngle)),
+Positioned(right: 106, top: 64, child: _glassCell(1, list[1], -wheelAngle)),
+Positioned(right: 106, top: 178, child: _glassCell(2, list[2], -wheelAngle)),
+Positioned(right: 26, top: 222, child: _glassCell(3, list[3], -wheelAngle)),
+Positioned(right: 38, top: 86, child: _glassCell(4, list[4], -wheelAngle)),
+Positioned(right: 38, top: 156, child: _glassCell(5, list[5], -wheelAngle)),
 ],
 ),
 ),
@@ -594,13 +507,13 @@ child: Container(
 width: 25,
 height: 32,
 decoration: BoxDecoration(
-color: Colors.white.withOpacity(0.16),
+color: Colors.black.withOpacity(0.55),
 borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
-border: Border.all(color: StickerSoundEngine.soundEnabled ? const Color(0xFF00E676) : Colors.white30),
+border: Border.all(color: Colors.white24),
 ),
 child: Icon(
 StickerSoundEngine.soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
-color: StickerSoundEngine.soundEnabled ? const Color(0xFF00E676) : Colors.white54,
+color: StickerSoundEngine.soundEnabled ? Colors.white : Colors.white38,
 size: 14,
 ),
 ),
@@ -615,11 +528,11 @@ child: Container(
 width: 25,
 height: 46,
 decoration: BoxDecoration(
-color: Colors.white.withOpacity(0.16),
+color: Colors.black.withOpacity(0.55),
 borderRadius: const BorderRadius.horizontal(left: Radius.circular(12)),
-border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.8)),
+border: Border.all(color: Colors.white24),
 ),
-child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 20),
+child: const Icon(Icons.chevron_right_rounded, color: Colors.white70, size: 20),
 ),
 ),
 ),
@@ -632,7 +545,7 @@ child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 2
 );
 }
 }
-class _SemiCircleClipper extends CustomClipper<Path> {
+class _SemiCircleClipper extends CustomClipper {
 @override
 Path getClip(Size size) {
 final center = Offset(size.width, size.height / 2);
@@ -644,45 +557,20 @@ return Path()
 ..close();
 }
 @override
-bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+bool shouldReclip(covariant CustomClipper oldClipper) => false;
 }
-class _DynamicGlassWheelPainter extends CustomPainter {
-final double shimmerPhase;
-_DynamicGlassWheelPainter({required this.shimmerPhase});
+class _CleanGlassWheelPainter extends CustomPainter {
 @override
 void paint(Canvas canvas, Size size) {
 final center = Offset(size.width, size.height / 2);
 final outerRect = Rect.fromCircle(center: center, radius: size.height / 2);
 final innerRect = Rect.fromCircle(center: center, radius: size.height * 0.27);
+// Чистое нейтральное полупрозрачное стекло без неона
 final glassFill = Paint()
-..shader = SweepGradient(
-center: Alignment.centerRight,
-startAngle: pi / 2,
-endAngle: 3 * pi / 2,
-transform: GradientRotation(shimmerPhase * 2 * pi),
-colors: [
-Colors.white.withOpacity(0.18),
-const Color(0xFF00F0FF).withOpacity(0.14),
-Colors.white.withOpacity(0.06),
-const Color(0xFFFF2466).withOpacity(0.14),
-Colors.white.withOpacity(0.18),
-],
-).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-final animatedRim = Paint()
-..style = PaintingStyle.stroke
-..strokeWidth = 2.0
-..shader = SweepGradient(
-center: Alignment.centerRight,
-transform: GradientRotation(shimmerPhase * 2 * pi),
-colors: const [
-Color(0xFF00F0FF),
-Colors.white70,
-Color(0xFFFF2466),
-Color(0xFF00F0FF),
-],
-).createShader(outerRect);
-final innerBorder = Paint()
-..color = Colors.white.withOpacity(0.28)
+..color = const Color(0xFF14161D).withOpacity(0.68)
+..style = PaintingStyle.fill;
+final borderPaint = Paint()
+..color = Colors.white.withOpacity(0.18)
 ..style = PaintingStyle.stroke
 ..strokeWidth = 1.2;
 final path = Path()
@@ -691,18 +579,17 @@ final path = Path()
 ..lineTo(center.dx, center.dy + size.height / 2)
 ..close();
 canvas.drawPath(path, glassFill);
-canvas.drawPath(path, animatedRim);
-canvas.drawArc(innerRect, -pi / 2, -pi, false, innerBorder);
+canvas.drawPath(path, borderPaint);
+canvas.drawArc(innerRect, -pi / 2, -pi, false, borderPaint);
 for (final deg in [-135.0, -180.0, 135.0]) {
 final rad = deg * pi / 180;
 canvas.drawLine(
 Offset(center.dx + cos(rad) * (size.height * 0.27), center.dy + sin(rad) * (size.height * 0.27)),
 Offset(center.dx + cos(rad) * (size.height / 2), center.dy + sin(rad) * (size.height / 2)),
-innerBorder,
+borderPaint,
 );
 }
 }
 @override
-bool shouldRepaint(covariant _DynamicGlassWheelPainter oldDelegate) =>
-oldDelegate.shimmerPhase != shimmerPhase;
+bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
