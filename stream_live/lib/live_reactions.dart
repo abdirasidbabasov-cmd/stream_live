@@ -221,7 +221,6 @@ class _ChibiCharacterPainter extends CustomPainter {
     final hairColor = isRedHair
         ? const Color(0xFFD85A28)
         : (isGirl ? const Color(0xFFF6C65B) : const Color(0xFFF3D06B));
-    final hairDark = isRedHair ? const Color(0xFF8D3212) : const Color(0xFFC48B28);
     const skinColor = Color(0xFFFFD6BA);
     const skinShadow = Color(0xFFE8AC8B);
 

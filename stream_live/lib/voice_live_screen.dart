@@ -78,7 +78,6 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   }
 
   void _triggerSticker(StickerDef st) {
-    final rnd = Random();
     setState(() {
       _floatingEmojis.add(FloatingEmojiItem(
         id: ++_emojiSeq,
