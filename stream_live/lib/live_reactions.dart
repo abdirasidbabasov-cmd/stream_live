@@ -380,9 +380,9 @@ final Function(StickerDef sticker) onTrigger;
 final VoidCallback onClose;
 const RadialQuickStickerWheel({super.key, required this.onTrigger, required this.onClose});
 @override
-State createState() => _RadialQuickStickerWheelState();
+State<RadialQuickStickerWheel> createState() => _RadialQuickStickerWheelState();
 }
-class _RadialQuickStickerWheelState extends State with TickerProviderStateMixin {
+class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel> with TickerProviderStateMixin {
 late final AnimationController _rollCtrl;
 late final AnimationController _shimmerCtrl;
 int _pressedIdx = -1;
@@ -390,8 +390,8 @@ int _pressedIdx = -1;
 void initState() {
 super.initState();
 _rollCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 520))..forward();
-shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
-QuickStickersStore.load().then(() {
+_shimmerCtrl = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+QuickStickersStore.load().then((_) {
 if (mounted) setState(() {});
 });
 }
@@ -401,11 +401,11 @@ _rollCtrl.dispose();
 _shimmerCtrl.dispose();
 super.dispose();
 }
-Future _rollOutClose() async {
+Future<void> _rollOutClose() async {
 await _rollCtrl.reverse();
 if (mounted) widget.onClose();
 }
-void openSlotEditor(int slotIndex) {
+void _openSlotEditor(int slotIndex) {
 showModalBottomSheet(
 context: context,
 backgroundColor: const Color(0xFF141620),
@@ -466,15 +466,15 @@ Text(st.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextSty
 );
 }
 Widget _dynamicCell(int idx, StickerDef st, double counterAngle, double shimmerPhase) {
-final isPressed = pressedIdx == idx;
+final isPressed = _pressedIdx == idx;
 final idlePulse = 1.0 + sin(shimmerPhase * 2 * pi + idx * 1.1) * 0.045;
 final scale = isPressed ? 1.24 : idlePulse;
 final customPath = QuickStickersStore.customPaths['slot$idx'];
 return Transform.rotate(
 angle: counterAngle,
 child: GestureDetector(
-onTapDown: (_) => setState(() => pressedIdx = idx),
-onTapUp: () {
+onTapDown: (_) => setState(() => _pressedIdx = idx),
+onTapUp: (_) {
 Future.delayed(const Duration(milliseconds: 140), () {
 if (mounted) setState(() => _pressedIdx = -1);
 });
@@ -632,7 +632,7 @@ child: const Icon(Icons.chevron_right_rounded, color: Color(0xFF00F0FF), size: 2
 );
 }
 }
-class _SemiCircleClipper extends CustomClipper {
+class _SemiCircleClipper extends CustomClipper<Path> {
 @override
 Path getClip(Size size) {
 final center = Offset(size.width, size.height / 2);
@@ -644,7 +644,7 @@ return Path()
 ..close();
 }
 @override
-bool shouldReclip(covariant CustomClipper oldClipper) => false;
+bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 class _DynamicGlassWheelPainter extends CustomPainter {
 final double shimmerPhase;
