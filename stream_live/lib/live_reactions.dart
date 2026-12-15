@@ -228,11 +228,10 @@ class AnimatedChibiSticker extends StatelessWidget {
                 gaplessPlayback: true,
               ),
             )
-          : Image.network(
-              sticker.gifUrl,
+          : Image.asset(
+              sticker.assetFallback,
               fit: BoxFit.contain,
               gaplessPlayback: true,
-              errorBuilder: (_, __, ___) => const Icon(Icons.auto_awesome_rounded, color: Colors.white54, size: 28),
             ),
     );
   }
