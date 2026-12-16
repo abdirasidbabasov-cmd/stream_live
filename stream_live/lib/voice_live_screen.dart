@@ -1,12 +1,10 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 import 'auth_screen.dart';
 import 'live_camera_view.dart';
-import 'live_reactions.dart';
 import 'platform_revenue.dart';
 
 class VoiceLiveScreen extends StatefulWidget {
@@ -27,14 +25,11 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   int _lensIndex = 1;
   bool _pulse = false;
   bool _isPlayingMusic = false;
-  bool _showEmojiBar = false;
   double _musicVolume = 0.25;
   String? _currentTrackName;
   String? _currentTrackPath;
   VideoPlayerController? _player;
   final List<Map<String, String>> _myTracks = [];
-  final List<FloatingEmojiItem> _floatingEmojis = [];
-  int _emojiSeq = 0;
 
   int _viewers = 466;
   int _likes = 699;
@@ -75,19 +70,6 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
     if (_cameraOn) SharedLiveCamera.release();
     _msgCtrl.dispose();
     super.dispose();
-  }
-
-  void _triggerSticker(StickerDef st) {
-    setState(() {
-      _floatingEmojis.add(FloatingEmojiItem(
-        id: ++_emojiSeq,
-        sticker: st,
-        startX: 0.25,
-        drift: 16,
-        size: 120,
-      ));
-      if (st.id == 'heart') _likes++;
-    });
   }
 
   Future<void> _pickHostAvatar() async {
@@ -490,7 +472,7 @@ final hostInitials = UserSession.displayName.length >= 2 ? UserSession.displayNa
 return Scaffold(
 backgroundColor: const Color(0xFF080A10),
 body: GestureDetector(
-onDoubleTap: () => _triggerSticker(QuickStickersStore.getQuickStickers().last),
+onDoubleTap: () => setState(() => _likes++),
 child: Stack(
 fit: StackFit.expand,
 children: [
@@ -770,18 +752,7 @@ child: Text('$_shares', style: const TextStyle(color: Colors.white, fontSize: 9,
 ]),
 ),
 ),
-if (_showEmojiBar)
-Positioned(
-right: 0,
-bottom: 66,
-child: RadialQuickStickerWheel(
-onTrigger: _triggerSticker,
-onClose: () => setState(() => _showEmojiBar = false),
 ),
-),
-LiveReactionsLayer(
-items: _floatingEmojis,
-onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id)),
 ),
 ],
 ),
