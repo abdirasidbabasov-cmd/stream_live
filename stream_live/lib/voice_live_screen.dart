@@ -706,15 +706,7 @@ child: Icon(_cameraOn ? Icons.videocam_rounded : Icons.videocam_off_rounded, col
 ),
 ),
 const SizedBox(width: 6),
-GestureDetector(
-onTap: () => setState(() => _showEmojiBar = !_showEmojiBar),
-child: Container(
-padding: const EdgeInsets.all(9),
-decoration: BoxDecoration(color: _showEmojiBar ? const Color(0xFFFF2466).withOpacity(0.3) : Colors.white.withOpacity(0.1), shape: BoxShape.circle),
-child: const Text('😊', style: TextStyle(fontSize: 17)),
-),
-),
-const SizedBox(width: 6),
+
 GestureDetector(
 onTap: _openDjMusicDeck,
 child: Container(
