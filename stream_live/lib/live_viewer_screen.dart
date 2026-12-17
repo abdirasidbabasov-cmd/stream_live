@@ -47,22 +47,25 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141824),
-      builder: (ctx) => LiveReactionsLayer(items: _floatingEmojis, onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id))),
-            if (_showEmojiBar) Positioned(right: 16, bottom: 68, child: QuickEmojiBar(onTrigger: _triggerSticker)),
-            if (_showStickerWheel) Positioned(right: 0, bottom: 85, child: RadialQuickStickerWheel(onTrigger: _triggerSticker, onClose: () => setState(() => _showStickerWheel = false))),
-            SafeArea(
+      builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
               leading: const Icon(Icons.music_note_rounded, color: Colors.cyan),
               title: const Text('Deep Night Bass', style: TextStyle(color: Colors.white)),
-              onTap: () { Navigator.pop(ctx); CloudService.sendLiveMessage(_viewerName, '\u{1F3B5} Deep Night Bass'); },
+              onTap: () {
+                Navigator.pop(ctx);
+                CloudService.sendLiveMessage(_viewerName, '\u{1F3B5} Deep Night Bass');
+              },
             ),
             ListTile(
               leading: const Icon(Icons.music_note_rounded, color: Colors.cyan),
               title: const Text('Almaty Sunset', style: TextStyle(color: Colors.white)),
-              onTap: () { Navigator.pop(ctx); CloudService.sendLiveMessage(_viewerName, '\u{1F3B5} Almaty Sunset'); },
+              onTap: () {
+                Navigator.pop(ctx);
+                CloudService.sendLiveMessage(_viewerName, '\u{1F3B5} Almaty Sunset');
+              },
             ),
           ],
         ),
@@ -104,9 +107,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   void _openShareSheet() {
     setState(() => _shares++);
-    Clipboard.setData(const ClipboardData(text: 'https://streamlive.app'));
+    Clipboard.setData(const ClipboardData(text: 'https://streamlive.app));
     CloudService.sendLiveMessage(_viewerName, '\u{1F517} \u{043F}\u{043E}\u{0434}\u{0435}\u{043B}\u{0438}\u{043B}\u{0441}\u{044F} \u{044D}\u{0444}\u{0438}\u{0440}\u{043E}\u{043C}');
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('\u{0421}\u{0441}\u{044B}\u{043B}\u{043A}\u{0430} \u{0441}\u{043A}\u{043E}\u{043F}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{043D}\u{0430}')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('\u{0421}\u{0441}\u{044B}\u{043B}\u{043A}\u{0430} \u{0441}\u{043A}\u{043E}\u{043F}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{043D}\u{0430}')),
+    );
   }
 
   @override
