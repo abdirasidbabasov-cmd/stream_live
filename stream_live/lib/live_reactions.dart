@@ -100,7 +100,7 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
     14,
     (i) => StickerDef(
       id: 'sticker_${i + 1}',
-      assetPath: 'assets/stickers/${i + 1}.jpeg',
+      assetPath: 'assets/stickers/${i + 1}.png',
     ),
   );
 
@@ -198,27 +198,12 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
                   top: (outerRadius + 8) + dy - itemSize / 2,
                   child: GestureDetector(
                     onTap: () => widget.onTrigger(st, null),
-                    child: Container(
-                      width: itemSize,
-                      height: itemSize,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF0E1B2A).withOpacity(0.85),
-                        border: Border.all(
-                          color: const Color(0xFF38BDF8).withOpacity(0.75),
-                          width: 1.5,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF0284C7).withOpacity(0.35),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          st.assetPath!,
-                          fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: itemSize + 6,
+                      height: itemSize + 6,
+                      child: Image.asset(
+                        st.assetPath!,
+                        fit: BoxFit.contain,
                           errorBuilder: (_, __, ___) => Center(
                             child: Text(
                               '${index + 1}',
@@ -439,24 +424,12 @@ fit: BoxFit.cover,
 ),
 );
 } else if (widget.item.sticker.assetPath != null) {
-content = Container(
-width: widget.item.size,
-height: widget.item.size,
-decoration: BoxDecoration(
-shape: BoxShape.circle,
-border: Border.all(color: Colors.white.withOpacity(0.85), width: 2),
-boxShadow: [
-BoxShadow(
-color: Colors.black.withOpacity(0.4),
-blurRadius: 12,
-),
-],
-),
-child: ClipOval(
+content = SizedBox(
+width: widget.item.size + 14,
+height: widget.item.size + 14,
 child: Image.asset(
 widget.item.sticker.assetPath!,
-fit: BoxFit.cover,
-),
+fit: BoxFit.contain,
 ),
 );
 } else {
