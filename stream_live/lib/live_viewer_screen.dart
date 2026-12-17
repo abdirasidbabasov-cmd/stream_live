@@ -104,7 +104,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   void _openShareSheet() {
     setState(() => _shares++);
-    Clipboard.setData(const ClipboardData(text: 'https://streamlive.app));
+    Clipboard.setData(const ClipboardData(text: 'https://streamlive.app'));
     CloudService.sendLiveMessage(_viewerName, '\u{1F517} \u{043F}\u{043E}\u{0434}\u{0435}\u{043B}\u{0438}\u{043B}\u{0441}\u{044F} \u{044D}\u{0444}\u{0438}\u{0440}\u{043E}\u{043C}');
     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('\u{0421}\u{0441}\u{044B}\u{043B}\u{043A}\u{0430} \u{0441}\u{043A}\u{043E}\u{043F}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{043D}\u{0430}')));
   }
