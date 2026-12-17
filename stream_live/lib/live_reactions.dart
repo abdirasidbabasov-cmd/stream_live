@@ -1,12 +1,12 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 
-class FloatingEmoji {
+class FloatingEmojiItem {
   final String id;
   final String emoji;
   final double startX;
 
-  FloatingEmoji({
+  FloatingEmojiItem({
     required this.id,
     required this.emoji,
     this.startX = 0.8,
@@ -58,7 +58,7 @@ class RadialQuickStickerWheel extends StatelessWidget {
 }
 
 class LiveReactionsLayer extends StatelessWidget {
-  final List<FloatingEmoji> items;
+  final List<FloatingEmojiItem> items;
   final Function(String) onComplete;
 
   const LiveReactionsLayer({
@@ -72,7 +72,7 @@ class LiveReactionsLayer extends StatelessWidget {
     return IgnorePointer(
       child: Stack(
         children: items
-            .map((item) => _FloatingEmojiItem(
+            .map((item) => _FloatingEmojiItemItem(
                   key: ValueKey(item.id),
                   item: item,
                   onComplete: onComplete,
@@ -83,21 +83,21 @@ class LiveReactionsLayer extends StatelessWidget {
   }
 }
 
-class _FloatingEmojiItem extends StatefulWidget {
-  final FloatingEmoji item;
+class _FloatingEmojiItemItem extends StatefulWidget {
+  final FloatingEmojiItem item;
   final Function(String) onComplete;
 
-  const _FloatingEmojiItem({
+  const _FloatingEmojiItemItem({
     super.key,
     required this.item,
     required this.onComplete,
   });
 
   @override
-  State<_FloatingEmojiItem> createState() => _FloatingEmojiItemState();
+  State<_FloatingEmojiItemItem> createState() => _FloatingEmojiItemItemState();
 }
 
-class _FloatingEmojiItemState extends State<_FloatingEmojiItem>
+class _FloatingEmojiItemItemState extends State<_FloatingEmojiItemItem>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final double _drift;
