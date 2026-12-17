@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 class StickerDef {
@@ -32,7 +33,7 @@ class FloatingEmojiItem {
   });
 }
 
-class RadialQuickStickerWheel extends StatelessWidget {
+class RadialQuickStickerWheel extends StatefulWidget {
   final void Function(StickerDef st, String? customPath) onTrigger;
   final VoidCallback onClose;
 
@@ -42,43 +43,155 @@ class RadialQuickStickerWheel extends StatelessWidget {
     required this.onClose,
   });
 
-  static const List<StickerDef> _defaultStickers = [
+  @override
+  State<RadialQuickStickerWheel> createState() =>
+      _RadialQuickStickerWheelState();
+}
+
+class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
+    with SingleTickerProviderStateMixin {
+  static const List<StickerDef> _stickers = [
     StickerDef(id: 'heart', emoji: '❤️', label: 'Heart'),
     StickerDef(id: 'fire', emoji: '🔥', label: 'Fire'),
     StickerDef(id: 'laugh', emoji: '😂', label: 'Laugh'),
     StickerDef(id: 'clap', emoji: '👏', label: 'Clap'),
     StickerDef(id: 'party', emoji: '🎉', label: 'Party'),
     StickerDef(id: 'love', emoji: '😍', label: 'Love'),
+    StickerDef(id: 'crown', emoji: '👑', label: 'Crown'),
+    StickerDef(id: 'rocket', emoji: '🚀', label: 'Rocket'),
+    StickerDef(id: 'diamond', emoji: '💎', label: 'Diamond'),
+    StickerDef(id: 'star', emoji: '🤩', label: 'Star'),
   ];
+
+  double _rotationAngle = 0.0;
+  late final AnimationController _openCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _openCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 260),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _openCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(right: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.84),
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: Colors.white24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ..._defaultStickers.map(
-            (st) => GestureDetector(
-              onTap: () => onTrigger(st, null),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(st.emoji, style: const TextStyle(fontSize: 24)),
+    const double wheelSize = 230.0;
+    const double radius = 84.0;
+    final int count = _stickers.length;
+    final double step = (2 * pi) / count;
+
+    return ScaleTransition(
+      scale: CurvedAnimation(parent: _openCtrl, curve: Curves.easeOutBack),
+      alignment: Alignment.bottomRight,
+      child: GestureDetector(
+        onPanUpdate: (details) {
+          setState(() {
+            _rotationAngle -= details.delta.dy * 0.015;
+          });
+        },
+        child: Container(
+          width: wheelSize,
+          height: wheelSize,
+          margin: const EdgeInsets.only(right: 4, bottom: 4),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              ClipOval(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                  child: Container(
+                    width: wheelSize,
+                    height: wheelSize,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Colors.white.withOpacity(0.18),
+                          Colors.white.withOpacity(0.05),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: Colors.white.withOpacity(0.28),
+                        width: 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.35),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
+              ...List.generate(count, (index) {
+                final double angle = _rotationAngle + index * step;
+                final double dx = cos(angle) * radius;
+                final double dy = sin(angle) * radius;
+                final st = _stickers[index];
+                final double focus = ((1.0 - cos(angle)) / 2.0).clamp(0.0, 1.0);
+                final double scale = 0.8 + focus * 0.35;
+
+                return Transform.translate(
+                  offset: Offset(dx, dy),
+                  child: Transform.scale(
+                    scale: scale,
+                    child: GestureDetector(
+                      onTap: () => widget.onTrigger(st, null),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withOpacity(0.10 + focus * 0.12),
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.2),
+                          ),
+                        ),
+                        child: Text(
+                          st.emoji,
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              GestureDetector(
+                onTap: widget.onClose,
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black.withOpacity(0.45),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.35),
+                      width: 1.2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.close_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onClose,
-            child: const Icon(Icons.close, color: Colors.white70, size: 20),
-          ),
-        ],
+        ),
       ),
     );
   }
