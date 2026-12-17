@@ -78,7 +78,7 @@ class QuickEmojiBar extends StatelessWidget {
   }
 }
 
-/// Боковое вращающееся стеклянное колесо с 14 стикерами-картинками
+/// Двухрядное секторное вращающееся полуколесо (как в игровом колесе эмоций)
 class RadialQuickStickerWheel extends StatefulWidget {
   final void Function(StickerDef st, String? customPath) onTrigger;
   final VoidCallback onClose;
@@ -104,7 +104,7 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
     ),
   );
 
-  double _rotationAngle = pi;
+  double _rotationAngle = 0.0;
   late final AnimationController _openCtrl;
 
   @override
@@ -124,10 +124,15 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
 
   @override
   Widget build(BuildContext context) {
-    const double wheelSize = 310.0;
-    const double radius = 122.0;
-    final int count = _stickers.length;
-    final double step = (2 * pi) / count;
+    // Размеры полудиска (левая половина круга выступает от правого края экрана)
+    const double outerRadius = 165.0;
+    const double midRadius = 108.0;
+    const double innerRadius = 52.0;
+    const int sectorsCount = 7; // 7 секторов × 2 кольца = 14 стикеров
+    const double sectorAngle = (2 * pi) / sectorsCount;
+
+    const double innerItemR = (innerRadius + midRadius) / 2; // 80.0
+    const double outerItemR = (midRadius + outerRadius) / 2; // 136.5
 
     return ScaleTransition(
       scale: CurvedAnimation(parent: _openCtrl, curve: Curves.easeOutBack),
@@ -135,92 +140,92 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
       child: GestureDetector(
         onPanUpdate: (details) {
           setState(() {
-            _rotationAngle -= details.delta.dy * 0.013;
+            // Плавное вращение всего секторного диска пальцем вверх-вниз
+            _rotationAngle -= details.delta.dy * 0.012;
           });
         },
         child: SizedBox(
-          width: wheelSize,
-          height: wheelSize,
+          width: outerRadius + 16,
+          height: outerRadius * 2 + 16,
           child: Stack(
-            alignment: Alignment.center,
+            clipBehavior: Clip.none,
             children: [
-              // Полупрозрачный матовый стеклянный диск
-              ClipOval(
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: Container(
-                    width: wheelSize,
-                    height: wheelSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Colors.white.withOpacity(0.16),
-                          Colors.black.withOpacity(0.40),
-                        ],
+              // Стеклянный полудиск с секторной сеткой (вращается вместе со стикерами)
+              Positioned(
+                right: -outerRadius,
+                top: 8,
+                child: ClipPath(
+                  clipper: _LeftHalfRingClipper(
+                    outerRadius: outerRadius,
+                    innerRadius: innerRadius,
+                  ),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                    child: CustomPaint(
+                      size: Size(outerRadius * 2, outerRadius * 2),
+                      painter: _SectorWheelPainter(
+                        rotationAngle: _rotationAngle,
+                        outerRadius: outerRadius,
+                        midRadius: midRadius,
+                        innerRadius: innerRadius,
+                        sectorsCount: sectorsCount,
                       ),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.32),
-                        width: 1.5,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.45),
-                          blurRadius: 18,
-                        ),
-                      ],
                     ),
                   ),
                 ),
               ),
 
-              // 14 стикеров-картинок по окружности
-              ...List.generate(count, (index) {
-                final double angle = _rotationAngle + index * step;
-                final double dx = cos(angle) * radius;
-                final double dy = sin(angle) * radius;
+              // 14 стикеров в 2 кольцах внутри секторов
+              ...List.generate(_stickers.length, (index) {
+                final bool isInner = index % 2 == 0;
+                final int sectorIdx = index ~/ 2;
+                final double itemRadius = isInner ? innerItemR : outerItemR;
+                final double angle =
+                    _rotationAngle + (sectorIdx + 0.5) * sectorAngle;
+
+                // Центр круга находится строго на правом крае контейнера (right: 0, centerY: outerRadius + 8)
+                final double dx = cos(angle) * itemRadius;
+                final double dy = sin(angle) * itemRadius;
+
+                // Показываем только стикеры, находящиеся в видимой левой полусфере (dx <= 15)
+                if (dx > 20) return const SizedBox.shrink();
+
                 final st = _stickers[index];
+                final double itemSize = isInner ? 40.0 : 46.0;
 
-                final double focus = ((1.0 - cos(angle)) / 2.0).clamp(0.0, 1.0);
-                final double scale = 0.72 + focus * 0.48;
-
-                return Transform.translate(
-                  offset: Offset(dx, dy),
-                  child: Transform.scale(
-                    scale: scale,
-                    child: GestureDetector(
-                      onTap: () => widget.onTrigger(st, null),
-                      child: Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.black.withOpacity(0.35),
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.3 + focus * 0.5),
-                            width: 1.5,
-                          ),
-                          boxShadow: [
-                            if (focus > 0.7)
-                              BoxShadow(
-                                color: Colors.cyanAccent.withOpacity(0.4),
-                                blurRadius: 10,
-                              ),
-                          ],
+                return Positioned(
+                  right: -dx - itemSize / 2,
+                  top: (outerRadius + 8) + dy - itemSize / 2,
+                  child: GestureDetector(
+                    onTap: () => widget.onTrigger(st, null),
+                    child: Container(
+                      width: itemSize,
+                      height: itemSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFF0E1B2A).withOpacity(0.85),
+                        border: Border.all(
+                          color: const Color(0xFF38BDF8).withOpacity(0.75),
+                          width: 1.5,
                         ),
-                        child: ClipOval(
-                          child: Image.asset(
-                            st.assetPath!,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
-                              child: Text(
-                                '${index + 1}',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF0284C7).withOpacity(0.35),
+                            blurRadius: 8,
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          st.assetPath!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Center(
+                            child: Text(
+                              '${index + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 12,
                               ),
                             ),
                           ),
@@ -231,26 +236,29 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
                 );
               }),
 
-              // Кнопка сворачивания колеса с левого видимого края
+              // Центральный язычок закрытия (как на скриншоте)
               Positioned(
-                left: 96,
+                right: 0,
+                top: (outerRadius + 8) - 24,
                 child: GestureDetector(
                   onTap: widget.onClose,
                   child: Container(
-                    width: 38,
-                    height: 38,
+                    width: 28,
+                    height: 48,
                     decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.black.withOpacity(0.6),
+                      color: const Color(0xFF10253A).withOpacity(0.92),
+                      borderRadius: const BorderRadius.horizontal(
+                        left: Radius.circular(14),
+                      ),
                       border: Border.all(
-                        color: Colors.white.withOpacity(0.4),
+                        color: const Color(0xFF38BDF8).withOpacity(0.6),
                         width: 1.2,
                       ),
                     ),
                     child: const Icon(
                       Icons.chevron_right_rounded,
                       color: Colors.white,
-                      size: 24,
+                      size: 22,
                     ),
                   ),
                 ),
@@ -263,76 +271,154 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
   }
 }
 
+/// Обрезка стеклянного размытия строго в форму левого полукольца
+class _LeftHalfRingClipper extends CustomClipper<Path> {
+  final double outerRadius;
+  final double innerRadius;
+
+  _LeftHalfRingClipper({
+    required this.outerRadius,
+    required this.innerRadius,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final path = Path()
+      ..moveTo(center.dx, center.dy - outerRadius)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: outerRadius),
+        -pi / 2,
+        -pi,
+        false,
+      )
+      ..lineTo(center.dx, center.dy + innerRadius)
+      ..arcTo(
+        Rect.fromCircle(center: center, radius: innerRadius),
+        pi / 2,
+        pi,
+        false,
+      )
+      ..close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(covariant _LeftHalfRingClipper oldClipper) => false;
+}
+
+/// Отрисовка полупрозрачного тёмно-синего стекла и светящихся перегородок секторов
+class _SectorWheelPainter extends CustomPainter {
+final double rotationAngle;
+final double outerRadius;
+final double midRadius;
+final double innerRadius;
+final int sectorsCount;
+_SectorWheelPainter({
+required this.rotationAngle,
+required this.outerRadius,
+required this.midRadius,
+required this.innerRadius,
+required this.sectorsCount,
+});
+@override
+void paint(Canvas canvas, Size size) {
+final center = Offset(size.width / 2, size.height / 2);
+// Полупрозрачная тёмно-стеклянная заливка
+final bgPaint = Paint()
+..color = const Color(0xFF0A1624).withOpacity(0.76)
+..style = PaintingStyle.fill;
+canvas.drawCircle(center, outerRadius, bgPaint);
+// Светящиеся бирюзовые линии секторов и колец
+final linePaint = Paint()
+..color = const Color(0xFF38BDF8).withOpacity(0.45)
+..style = PaintingStyle.stroke
+..strokeWidth = 1.6;
+// Внешняя, средняя и внутренняя дуги
+canvas.drawCircle(center, outerRadius - 1, linePaint);
+canvas.drawCircle(center, midRadius, linePaint);
+canvas.drawCircle(center, innerRadius, linePaint);
+// Радиальные перегородки секторов (крутятся вместе с колесом)
+final double step = (2 * pi) / sectorsCount;
+for (int i = 0; i < sectorsCount; i++) {
+final double a = rotationAngle + i * step;
+final p1 = Offset(
+center.dx + cos(a) * innerRadius,
+center.dy + sin(a) * innerRadius,
+);
+final p2 = Offset(
+center.dx + cos(a) * outerRadius,
+center.dy + sin(a) * outerRadius,
+);
+canvas.drawLine(p1, p2, linePaint);
+}
+}
+@override
+bool shouldRepaint(covariant _SectorWheelPainter oldDelegate) {
+return oldDelegate.rotationAngle != rotationAngle;
+}
+}
 class LiveReactionsLayer extends StatelessWidget {
-  final List<FloatingEmojiItem> items;
-  final void Function(int id) onComplete;
-
-  const LiveReactionsLayer({
-    super.key,
-    required this.items,
-    required this.onComplete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Stack(
-        children: items
-            .map(
-              (item) => _FloatingEmojiWidget(
-                key: ValueKey(item.id),
-                item: item,
-                onComplete: onComplete,
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
+final List items;
+final void Function(int id) onComplete;
+const LiveReactionsLayer({
+super.key,
+required this.items,
+required this.onComplete,
+});
+@override
+Widget build(BuildContext context) {
+return IgnorePointer(
+child: Stack(
+children: items
+.map(
+(item) => _FloatingEmojiWidget(
+key: ValueKey(item.id),
+item: item,
+onComplete: onComplete,
+),
+)
+.toList(),
+),
+);
 }
-
+}
 class _FloatingEmojiWidget extends StatefulWidget {
-  final FloatingEmojiItem item;
-  final void Function(int id) onComplete;
-
-  const _FloatingEmojiWidget({
-    super.key,
-    required this.item,
-    required this.onComplete,
-  });
-
-  @override
-  State<_FloatingEmojiWidget> createState() => _FloatingEmojiWidgetState();
+final FloatingEmojiItem item;
+final void Function(int id) onComplete;
+const _FloatingEmojiWidget({
+super.key,
+required this.item,
+required this.onComplete,
+});
+@override
+State<_FloatingEmojiWidget> createState() => _FloatingEmojiWidgetState();
 }
-
 class _FloatingEmojiWidgetState extends State<_FloatingEmojiWidget>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final double _direction;
-
-  @override
-  void initState() {
-    super.initState();
-    _direction = Random().nextBool() ? 1.0 : -1.0;
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2400),
-    )..forward().whenComplete(() {
-        if (mounted) widget.onComplete(widget.item.id);
-      });
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    return AnimatedBuilder(
-      animation: _ctrl,
+with SingleTickerProviderStateMixin {
+late final AnimationController _ctrl;
+late final double _direction;
+@override
+void initState() {
+super.initState();
+_direction = Random().nextBool() ? 1.0 : -1.0;
+_ctrl = AnimationController(
+vsync: this,
+duration: const Duration(milliseconds: 2400),
+)..forward().whenComplete(() {
+if (mounted) widget.onComplete(widget.item.id);
+});
+}
+@override
+void dispose() {
+_ctrl.dispose();
+super.dispose();
+}
+@override
+Widget build(BuildContext context) {
+final width = MediaQuery.of(context).size.width;
+return AnimatedBuilder(
+animation: _ctrl,
 builder: (context, child) {
 final t = _ctrl.value;
 final x = width * widget.item.startX +
