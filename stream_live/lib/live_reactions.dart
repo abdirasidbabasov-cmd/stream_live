@@ -216,7 +216,6 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
                           ),
                         ),
                       ),
-                    ),
                   ),
                 );
               }),
