@@ -429,8 +429,8 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
         child: Stack(fit: StackFit.expand, children: [
           if (!_isPkBattle) _buildHostVideo(),
             LiveReactionsLayer(items: _floatingEmojis, onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id))),
-            if (_showStickerWheel) Positioned(right: 0, bottom: 85, child: RadialQuickStickerWheel(onTrigger: _triggerSticker, onClose: () => setState(() => _showStickerWheel = false))),LiveReactionsLayer(items:_floatingEmojis,onComplete:(id)=>setState(()=>_floatingEmojis.removeWhere((e)=>e.id==id))),if(_showEmojiBar)Positioned(right:16,bottom:68,child:QuickEmojiBar(onTrigger:_triggerSticker)),if(_showStickerWheel)Positioned(right:0,bottom:85,child:RadialQuickStickerWheel(onTrigger:_triggerSticker,onClose:()=>setState(()=>_showStickerWheel=false))),
-          ..._hearts.map((h) => TweenAnimationBuilder<double>(
+            if (_showStickerWheel) Positioned(right: 0, bottom: 85, child: RadialQuickStickerWheel(onTrigger: _triggerSticker, onClose: () => setState(() => _showStickerWheel = false))),
+            ..._hearts.map((h) => TweenAnimationBuilder<double>(
             key: ValueKey(h['id']),
             tween: Tween(begin: 0.0, end: 1.0),
             duration: const Duration(milliseconds: 1050),
