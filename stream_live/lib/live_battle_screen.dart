@@ -145,7 +145,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   VideoPlayerController? _player;
   bool _isPlayingMusic = false, _showStickerWheel = false;
   double _musicVolume = 0.75;
-  String _currentTrackName = '', _currentTrackPath = '';
+  String? _currentTrackName, _currentTrackPath;
   int _emojiSeq = 0, _shares = 24;
   final List<Map<String, String>> _myTracks = [];
   final List<FloatingEmojiItem> _floatingEmojis = [];
