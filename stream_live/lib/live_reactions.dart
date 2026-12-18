@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class StickerDef {
   final String id;
@@ -96,13 +97,26 @@ class RadialQuickStickerWheel extends StatefulWidget {
 
 class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
     with SingleTickerProviderStateMixin {
-  static final List<StickerDef> _stickers = List.generate(
+  List<StickerDef> _stickers = List.generate(
     14,
     (i) => StickerDef(
       id: 'sticker_${i + 1}',
       assetPath: 'assets/stickers/${i + 1}.png',
     ),
   );
+
+  Future<void> _loadDynamicStickers() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final paths = manifest.listAssets()
+          .where((p) => p.startsWith('assets/stickers/') && (
+p.endsWith('.webp') || p.endsWith('.png') || p.endsWith('.jpg') || p.endsWith('.jpeg')))
+          .toList()..sort();
+      if (paths.isNotEmpty && mounted) {
+        setState(() => _stickers = paths.map((p) => StickerDef(id: p, assetPath: p)).toList());
+      }
+    } catch (_) {}
+  }
 
   double _rotationAngle = 0.0;
   late final AnimationController _openCtrl;
@@ -114,6 +128,7 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
       vsync: this,
       duration: const Duration(milliseconds: 260),
     )..forward();
+    _loadDynamicStickers();
   }
 
   @override
@@ -128,7 +143,7 @@ class _RadialQuickStickerWheelState extends State<RadialQuickStickerWheel>
     const double outerRadius = 165.0;
     const double midRadius = 108.0;
     const double innerRadius = 52.0;
-    const int sectorsCount = 7; // 7 секторов × 2 кольца = 14 стикеров
+    final int sectorsCount = max(4, (_stickers.length / 2).ceil()); // 7 секторов × 2 кольца = 14 стикеров
     const double sectorAngle = (2 * pi) / sectorsCount;
 
     const double innerItemR = (innerRadius + midRadius) / 2; // 80.0
