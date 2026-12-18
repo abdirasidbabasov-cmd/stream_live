@@ -39,7 +39,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   final List<FloatingEmojiItem> _floatingEmojis = [];
   void _triggerSticker(StickerDef st, String? cp) { final r=Random(); setState(()=>_floatingEmojis.add(FloatingEmojiItem(id:++_emojiSeq,sticker:st,customFilePath:cp,startX:0.25+r.nextDouble()*0.5,drift:16,size:86))); }
   void _openDjMusicDeck() { showModalBottomSheet(context:context,backgroundColor:const Color(0xFF141824),builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[ListTile(leading:const Icon(Icons.music_note,color:Colors.cyan),title:const Text('Deep Night Bass',style:TextStyle(color:Colors.white)),onTap:(){Navigator.pop(ctx);CloudService.sendLiveMessage(widget.hostName,'\u{1F3B5} Deep Night Bass');}),ListTile(leading:const Icon(Icons.music_note,color:Colors.cyan),title:const Text('Almaty Sunset',style:TextStyle(color:Colors.white)),onTap:(){Navigator.pop(ctx);CloudService.sendLiveMessage(widget.hostName,'\u{1F3B5} Almaty Sunset');})]))); }
-  void _openShareSheet() { setState(()=>_shares++); Clipboard.setData(const ClipboardData(text:'https://streamlive.app)); CloudService.sendLiveMessage(widget.hostName,'\u{1F517} Share'); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Link copied'))); }
+  void _openShareSheet() { setState(()=>_shares++); Clipboard.setData(const ClipboardData(text:'https://streamlive.app')); CloudService.sendLiveMessage(widget.hostName,'\u{1F517} Share'); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Link copied'))); }
 
   int _leftScore = 3077, _rightScore = 4448, _galleryCount = 0, _likes = 2800, _lensIndex = 1;
   String? _activeGiftBanner;
