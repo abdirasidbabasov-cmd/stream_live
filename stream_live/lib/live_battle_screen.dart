@@ -41,6 +41,12 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   bool _isPkBattle = false, _x3Active = true, _lkConnected = false, _showStickerWheel = false, _showEmojiBar = false;
   int _emojiSeq = 0, _shares = 24;
   final List<FloatingEmojiItem> _floatingEmojis = [];
+  VideoPlayerController? _player;
+  bool _isPlayingMusic = false;
+  double _musicVolume = 0.75;
+  String _currentTrackName = '';
+  String _currentTrackPath = '';
+  final List<Map<String, String>> _myTracks = [];
   void _triggerSticker(StickerDef st, String? cp) { final r=Random(); setState(()=>_floatingEmojis.add(FloatingEmojiItem(id:++_emojiSeq,sticker:st,customFilePath:cp,startX:0.25+r.nextDouble()*0.5,drift:16,size:86))); }
   Future<void> _pickAndAddTrack(StateSetter? setModal) async {
     final picked = await ImagePicker().pickMedia();
