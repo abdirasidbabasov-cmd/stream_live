@@ -41,7 +41,7 @@ class LiveBattleScreen extends StatefulWidget {
 }
 
 class _LiveBattleScreenState extends State<LiveBattleScreen> {
-  bool _isPkBattle = false, _x3Active = true, _lkConnected = false, _showStickerWheel = false, _showEmojiBar = false;
+  bool _isPkBattle = false, _x3Active = true, _lkConnected = false;
   int _emojiSeq = 0, _shares = 24;
   final List<FloatingEmojiItem> _floatingEmojis = [];
   void _triggerSticker(StickerDef st, String? cp) { final r=Random(); setState(()=>_floatingEmojis.add(FloatingEmojiItem(id:++_emojiSeq,sticker:st,customFilePath:cp,startX:0.25+r.nextDouble()*0.5,drift:16,size:86))); }
