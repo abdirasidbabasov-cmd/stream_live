@@ -1,3 +1,4 @@
+import 'live_gifts.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -40,6 +41,7 @@ class _VoiceLiveScreenState extends State<VoiceLiveScreen> {
   final List<Map<String, String>> _myTracks = [];
   final List<FloatingEmojiItem> _floatingEmojis = [];
   int _emojiSeq = 0;
+  ActiveGiftAnimation? _activeFullGift;
 
   int _viewers = 466;
   int _likes = 699;
@@ -916,7 +918,8 @@ onTrigger: _triggerSticker,
 onClose: () => setState(() => _showStickerWheel = false),
 ),
 ),
-LiveReactionsLayer(
+GiftOverlayLayer(activeGift: _activeFullGift, onFinished: () => setState(() => _activeFullGift = null)),
+            LiveReactionsLayer(
 items: _floatingEmojis,
 onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id)),
 ),

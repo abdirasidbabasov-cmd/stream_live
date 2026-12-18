@@ -1,3 +1,4 @@
+import 'live_gifts.dart';
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/services.dart';
@@ -147,6 +148,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   double _musicVolume = 0.75;
   String? _currentTrackName, _currentTrackPath;
   int _emojiSeq = 0, _shares = 24;
+  ActiveGiftAnimation? _activeFullGift;
   final List<Map<String, String>> _myTracks = [];
   final List<FloatingEmojiItem> _floatingEmojis = [];
 
@@ -428,6 +430,7 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
         onTap: _spawnHeart,
         child: Stack(fit: StackFit.expand, children: [
           if (!_isPkBattle) _buildHostVideo(),
+            GiftOverlayLayer(activeGift: _activeFullGift, onFinished: () => setState(() => _activeFullGift = null)),
             LiveReactionsLayer(items: _floatingEmojis, onComplete: (id) => setState(() => _floatingEmojis.removeWhere((e) => e.id == id))),
             if (_showStickerWheel) Positioned(right: 0, bottom: 85, child: RadialQuickStickerWheel(onTrigger: _triggerSticker, onClose: () => setState(() => _showStickerWheel = false))),
             ..._hearts.map((h) => TweenAnimationBuilder<double>(
