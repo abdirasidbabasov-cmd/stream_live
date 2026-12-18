@@ -144,7 +144,7 @@ p.endsWith('.webp') || p.endsWith('.png') || p.endsWith('.jpg') || p.endsWith('.
     const double midRadius = 108.0;
     const double innerRadius = 52.0;
     final int sectorsCount = max(4, (_stickers.length / 2).ceil()); // 7 секторов × 2 кольца = 14 стикеров
-    const double sectorAngle = (2 * pi) / sectorsCount;
+    final double sectorAngle = (2 * pi) / sectorsCount;
 
     const double innerItemR = (innerRadius + midRadius) / 2; // 80.0
     const double outerItemR = (midRadius + outerRadius) / 2; // 136.5
