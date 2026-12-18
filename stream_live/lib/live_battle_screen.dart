@@ -94,6 +94,93 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
     child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
   );
 
+  Widget _buildHostVideo() {
+    final pub = _lkRoom?.localParticipant?.videoTrackPublications.firstOrNull;
+    final track = pub?.track;
+    if (_lkConnected && track != null) {
+      return VideoTrackRenderer(track, fit: VideoViewFit.cover);
+    }
+    return LiveCameraView(lensIndex: _lensIndex, releaseOnDispose: true);
+  }
+
+  void _spawnHeart() {
+    final id = DateTime.now().microsecondsSinceEpoch + _rnd.nextInt(999);
+    final colors = [const Color(0xFFFE2C55), Colors.pinkAccent, Colors.amber, Colors.purpleAccent, Colors.cyanAccent];
+    setState(() {
+      _likes++;
+      _hearts.add({'id': id, 'right': 16.0 + _rnd.nextInt(45), 'color': colors[_rnd.nextInt(colors.length)]});
+    });
+    Future.delayed(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _hearts.removeWhere((h) => h['id'] == id));
+    });
+  }
+
+  void _sendGift(String name, int cost, int pts) {
+    if (widget.bal < cost) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Недостаточно ⚡ NEON! Пополните баланс в Профиле.')));
+      return;
+    }
+    widget.onSpend(cost);
+    PlatformRevenue.recordTransaction(title: 'Подарок в прямом эфире', totalNeon: cost);
+    final gained = (_isPkBattle && _x3Active) ? pts * 3 : pts;
+    setState(() {
+      if (_isPkBattle) _leftScore += gained;
+      if (_galleryCount < 14) _galleryCount++;
+      _activeGiftBanner = '${widget.hostName} отправил(-а) $name (+$gained)';
+    });
+    CloudService.sendLiveMessage(widget.hostName, 'отправил(-а) Подарок «$name» (+$gained)', isGift: true);
+    for (int i = 0; i < 4; i++) {
+      Future.delayed(Duration(milliseconds: i * 120), _spawnHeart);
+    }
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _activeGiftBanner = null);
+    });
+  }
+  void _openGifts() {
+    final gifts = [
+      {'name': 'Роза 🌹', 'cost': 50, 'pts': 100},
+      {'name': 'Сердце 💖', 'cost': 200, 'pts': 500},
+      {'name': 'Корона 👑', 'cost': 500, 'pts': 1500},
+      {'name': 'Спорткар 🏎️', 'cost': 1500, 'pts': 5000},
+    ];
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF1A1A1C),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Подарки • Баланс: ${widget.bal} ⚡ NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: gifts.map((g) => GestureDetector(
+                onTap: () { Navigator.pop(ctx); _sendGift(g['name'] as String, g['cost'] as int, g['pts'] as int); },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14)),
+                  child: Column(children: [
+                    Text(g['name'] as String, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    Text('${g['cost']} ⚡ NEON', style: const TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              )).toList(),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _pill(String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
+    child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+  );
+
+  
   @override
   Widget build(BuildContext context) {
     final total = (_leftScore + _rightScore).clamp(1, 9999999);
