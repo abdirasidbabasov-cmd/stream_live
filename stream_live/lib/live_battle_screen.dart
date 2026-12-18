@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:video_player/video_player.dart';
+import 'auth_screen.dart';
 import 'platform_revenue.dart';
 import 'dart:async';
 import 'dart:math';
@@ -38,150 +42,224 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   int _emojiSeq = 0, _shares = 24;
   final List<FloatingEmojiItem> _floatingEmojis = [];
   void _triggerSticker(StickerDef st, String? cp) { final r=Random(); setState(()=>_floatingEmojis.add(FloatingEmojiItem(id:++_emojiSeq,sticker:st,customFilePath:cp,startX:0.25+r.nextDouble()*0.5,drift:16,size:86))); }
-  void _openDjMusicDeck() { showModalBottomSheet(context:context,backgroundColor:const Color(0xFF141824),builder:(ctx)=>SafeArea(child:Column(mainAxisSize:MainAxisSize.min,children:[ListTile(leading:const Icon(Icons.music_note,color:Colors.cyan),title:const Text('Deep Night Bass',style:TextStyle(color:Colors.white)),onTap:(){Navigator.pop(ctx);CloudService.sendLiveMessage(widget.hostName,'\u{1F3B5} Deep Night Bass');}),ListTile(leading:const Icon(Icons.music_note,color:Colors.cyan),title:const Text('Almaty Sunset',style:TextStyle(color:Colors.white)),onTap:(){Navigator.pop(ctx);CloudService.sendLiveMessage(widget.hostName,'\u{1F3B5} Almaty Sunset');})]))); }
-  void _openShareSheet() { setState(()=>_shares++); Clipboard.setData(const ClipboardData(text:'https://streamlive.app')); CloudService.sendLiveMessage(widget.hostName,'\u{1F517} Share'); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Link copied'))); }
-
-  int _leftScore = 3077, _rightScore = 4448, _galleryCount = 0, _likes = 2800, _lensIndex = 1;
-  String? _activeGiftBanner;
-  final List<Map<String, dynamic>> _hearts = [];
-  final _msgCtrl = TextEditingController();
-  final _rnd = Random();
-  StreamSubscription? _chatSub;
-  Room? _lkRoom;
-
-  final List<Map<String, dynamic>> _chat = [
-    {'user': 'shodiyorabsadikovs', 'text': 'privet krasavitsa', 'join': false, 'c': const Color(0xFF455A64)},
-    {'user': 'Нурик 65', 'text': '😍❤️', 'join': false, 'c': const Color(0xFF6D4C41)},
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _startLiveKit();
-    _chatSub = CloudService.liveChatStream().listen((cloudMsgs) {
-      if (cloudMsgs.isNotEmpty && mounted) {
-        setState(() {
-          _chat.clear();
-          _chat.addAll(cloudMsgs);
-        });
-      }
-    });
+  Future<void> _pickAndAddTrack(StateSetter? setModal) async {
+    final picked = await ImagePicker().pickMedia();
+    if (picked == null) return;
+    if (!_myTracks.any((t) => t['path'] == picked.path)) {
+      _myTracks.add({'name': picked.name, 'path': picked.path});
+    }
+    await _playTrack(picked.name, picked.path, setModal);
   }
 
-  Future<void> _startLiveKit() async {
+  Future<void> _playTrack(String name, String path, StateSetter? setModal) async {
     try {
-      // Освобождаем локальный предпросмотр, чтобы LiveKit забрал камеру и микрофон
-      const roomName = 'ab_main_live';
-      final room = await LiveKitService.connectRoom(
-        roomName: roomName,
-        userName: widget.hostName,
-        isHost: true,
-      );
-      await CloudService.startStreamRecord(widget.hostName, widget.title, roomName);
+      await _player?.dispose();
+      final next = VideoPlayerController.file(File(path));
+      await next.initialize();
+      await next.setLooping(true);
+      await next.setVolume(_musicVolume);
+      await next.play();
+      _player = next;
       if (mounted) {
         setState(() {
-          _lkRoom = room;
-          _lkConnected = true;
+          _currentTrackName = name;
+          _currentTrackPath = path;
+          _isPlayingMusic = true;
         });
       }
-    } catch (_) {}
-  }
-
-  @override
-  void dispose() {
-    _chatSub?.cancel();
-    _msgCtrl.dispose();
-    CloudService.stopStreamRecord(widget.hostName);
-    _lkRoom?.disconnect();
-    _lkRoom?.dispose();
-    super.dispose();
-  }
-
-  Widget _buildHostVideo() {
-    final pub = _lkRoom?.localParticipant?.videoTrackPublications.firstOrNull;
-    final track = pub?.track;
-    if (_lkConnected && track != null) {
-      return VideoTrackRenderer(track, fit: VideoViewFit.cover);
+      if (setModal != null) setModal(() {});
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось запустить трек')));
+      }
     }
-    return LiveCameraView(lensIndex: _lensIndex, releaseOnDispose: true);
   }
 
-  void _spawnHeart() {
-    final id = DateTime.now().microsecondsSinceEpoch + _rnd.nextInt(999);
-    final colors = [const Color(0xFFFE2C55), Colors.pinkAccent, Colors.amber, Colors.purpleAccent, Colors.cyanAccent];
-    setState(() {
-      _likes++;
-      _hearts.add({'id': id, 'right': 16.0 + _rnd.nextInt(45), 'color': colors[_rnd.nextInt(colors.length)]});
-    });
-    Future.delayed(const Duration(milliseconds: 1100), () {
-      if (mounted) setState(() => _hearts.removeWhere((h) => h['id'] == id));
-    });
+  Future<void> _togglePause(StateSetter? setModal) async {
+    final p = _player;
+    if (p == null) return;
+    if (_isPlayingMusic) {
+      await p.pause();
+      if (mounted) setState(() => _isPlayingMusic = false);
+    } else {
+      await p.play();
+      if (mounted) setState(() => _isPlayingMusic = true);
+    }
+    if (setModal != null) setModal(() {});
   }
 
-  void _sendGift(String name, int cost, int pts) {
-    if (widget.bal < cost) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Недостаточно ⚡ NEON! Пополните баланс в Профиле.')));
-      return;
-    }
-    widget.onSpend(cost);
-    PlatformRevenue.recordTransaction(title: 'Подарок в прямом эфире', totalNeon: cost);
-    final gained = (_isPkBattle && _x3Active) ? pts * 3 : pts;
-    setState(() {
-      if (_isPkBattle) _leftScore += gained;
-      if (_galleryCount < 14) _galleryCount++;
-      _activeGiftBanner = '${widget.hostName} отправил(-а) $name (+$gained)';
-    });
-    CloudService.sendLiveMessage(widget.hostName, 'отправил(-а) Подарок «$name» (+$gained)', isGift: true);
-    for (int i = 0; i < 4; i++) {
-      Future.delayed(Duration(milliseconds: i * 120), _spawnHeart);
-    }
-    Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _activeGiftBanner = null);
-    });
-  }
-  void _openGifts() {
-    final gifts = [
-      {'name': 'Роза 🌹', 'cost': 50, 'pts': 100},
-      {'name': 'Сердце 💖', 'cost': 200, 'pts': 500},
-      {'name': 'Корона 👑', 'cost': 500, 'pts': 1500},
-      {'name': 'Спорткар 🏎️', 'cost': 1500, 'pts': 5000},
-    ];
+  void _openDjMusicDeck() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1A1A1C),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
+      backgroundColor: const Color(0xFF141620),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Подарки • Баланс: ${widget.bal} ⚡ NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: gifts.map((g) => GestureDetector(
-                onTap: () { Navigator.pop(ctx); _sendGift(g['name'] as String, g['cost'] as int, g['pts'] as int); },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14)),
-                  child: Column(children: [
-                    Text(g['name'] as String, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
-                    Text('${g['cost']} ⚡ NEON', style: const TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.w700)),
-                  ]),
+            Row(children: [
+              const Icon(Icons.library_music_rounded, color: Color(0xFF00F0FF), size: 22),
+              const SizedBox(width: 8),
+              const Text('DJ-пульт • Моя музыка', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
+              const Spacer(),
+              if (_currentTrackName != null)
+                IconButton(
+                  icon: Icon(_isPlayingMusic ? Icons.pause_circle_filled_rounded : Icons.play_circle_filled_rounded, color: const Color(0xFFFF2466), size: 30),
+                  onPressed: () => _togglePause(setModal),
                 ),
-              )).toList(),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _pill(String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(14)),
-    child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-  );
+            ]),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(color: const Color(0xFF1A1D2B), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white10)),
+              child: Row(children: [
+                Icon(_musicVolume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded, color: const Color(0xFF00F0FF), size: 20),
+                Expanded(
+                  child: Slider(
+                    value: _musicVolume,
+                    min: 0.0,
+                    max: 1.0,
+                    activeColor: const Color(0xFF00F0FF),
+                    inactiveColor: Colors.white24,
+                    onChanged: (v) async {
+                      setModal(() => _musicVolume = v);
+                      setState(() => _musicVolume = v);
+                      await _player?.setVolume(v);
+                    },
+                  ),
+                ),
+Text('${(_musicVolume * 100).round()}%', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
+]),
+),
+const SizedBox(height: 10),
+SizedBox(
+width: double.infinity,
+height: 46,
+child: ElevatedButton.icon(
+style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00F0FF), foregroundColor: Colors.black, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+onPressed: () => _pickAndAddTrack(setModal),
+icon: const Icon(Icons.upload_file_rounded, size: 20),
+label: const Text('+ Загрузить музыку / трек с телефона', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5)),
+),
+),
+const SizedBox(height: 12),
+if (_myTracks.isEmpty)
+const Padding(
+padding: EdgeInsets.symmetric(vertical: 14),
+child: Text('Нажмите кнопку выше, чтобы загрузить свою музыку с телефона.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+)
+else
+ConstrainedBox(
+constraints: const BoxConstraints(maxHeight: 200),
+child: ListView.builder(
+shrinkWrap: true,
+itemCount: _myTracks.length,
+itemBuilder: (c, i) {
+final t = _myTracks[i];
+final isCurrent = _currentTrackPath == t['path'];
+return Container(
+margin: const EdgeInsets.only(bottom: 8),
+decoration: BoxDecoration(color: isCurrent ? const Color(0xFF1D2436) : const Color(0xFF1A1D2B), borderRadius: BorderRadius.circular(12), border: Border.all(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white10)),
+child: ListTile(
+dense: true,
+leading: Icon(isCurrent && _isPlayingMusic ? Icons.equalizer_rounded : Icons.music_note_rounded, color: isCurrent ? const Color(0xFF00F0FF) : Colors.white70),
+title: Text(t['name']!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: isCurrent ? const Color(0xFF00F0FF) : Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+IconButton(icon: Icon(isCurrent && _isPlayingMusic ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white), onPressed: () => isCurrent ? _togglePause(setModal) : _playTrack(t['name']!, t['path']!, setModal)),
+IconButton(
+icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF2466), size: 19),
+onPressed: () async {
+if (isCurrent) {
+await _player?.dispose();
+_player = null;
+setState(() {
+_currentTrackName = null;
+_currentTrackPath = null;
+_isPlayingMusic = false;
+});
+}
+_myTracks.removeAt(i);
+setModal(() {});
+},
+),
+]),
+),
+);
+},
+),
+),
+]),
+),
+),
+);
+}
+void _openShareSheet() {
+final friends = [
+{'name': 'Шахноза', 'nick': '@shaxhnoza_live', 'status': 'Подписчик • В сети', 'c': const Color(0xFF00796B)},
+{'name': 'Болексын', 'nick': '@boleksyn_pro', 'status': 'Друг • В сети', 'c': const Color(0xFF2E7D32)},
+{'name': 'Айгерим', 'nick': '@aigerim_vip', 'status': 'Подписчик', 'c': const Color(0xFF880E4F)},
+{'name': 'Makosya', 'nick': '@makosya_kz', 'status': 'Друг • В сети', 'c': const Color(0xFF1565C0)},
+{'name': 'Диана', 'nick': '@diana_kz', 'status': 'Подписчик', 'c': const Color(0xFF4A148C)},
+{'name': 'Наргиз', 'nick': '@nargiz_star', 'status': 'Друг', 'c': const Color(0xFFD84315)},
+];
+final List sentTo = [];
+showModalBottomSheet(
+context: context,
+backgroundColor: const Color(0xFF141620),
+shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+builder: (ctx) => StatefulBuilder(
+builder: (ctx, setModal) => Padding(
+padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+child: Column(mainAxisSize: MainAxisSize.min, children: [
+Row(children: [
+const Icon(Icons.reply_rounded, color: Color(0xFF00F0FF), size: 22),
+const SizedBox(width: 8),
+const Text('Поделиться эфиром', style: TextStyle(color: Colors.white, fontSize: 16.5, fontWeight: FontWeight.w900)),
+const Spacer(),
+IconButton(icon: const Icon(Icons.close_rounded, color: Colors.white54), onPressed: () => Navigator.pop(ctx)),
+]),
+const Align(alignment: Alignment.centerLeft, child: Text('Друзья и подписчики Stream Live:', style: TextStyle(color: Colors.white54, fontSize: 12))),
+const SizedBox(height: 10),
+ConstrainedBox(
+constraints: const BoxConstraints(maxHeight: 260),
+child: ListView.builder(
+shrinkWrap: true,
+itemCount: friends.length,
+itemBuilder: (c, i) {
+final f = friends[i];
+final nick = f['nick'] as String;
+final isSent = sentTo.contains(nick);
+final name = f['name'] as String;
+return ListTile(
+contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+leading: CircleAvatar(radius: 20, backgroundColor: f['c'] as Color, child: Text(name.substring(0, 2).toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12))),
+title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13.5)),
+subtitle: Text('${f['status']} • $nick', style: const TextStyle(color: Colors.white54, fontSize: 11)),
+trailing: SizedBox(
+height: 32,
+child: ElevatedButton(
+style: ElevatedButton.styleFrom(backgroundColor: isSent ? Colors.white12 : const Color(0xFFFF2466), foregroundColor: isSent ? Colors.white60 : Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+onPressed: isSent
+? null
+: () {
+setModal(() => sentTo.add(nick));
+setState(() {
+_shares++;
+_chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'пригласил(-а) в эфир $name ($nick)', 'isHost': false, 'system': true});
+});
+},
+child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+),
+),
+);
+},
+),
+),
+]),
+),
+),
+);
+}
 
   @override
   Widget build(BuildContext context) {
