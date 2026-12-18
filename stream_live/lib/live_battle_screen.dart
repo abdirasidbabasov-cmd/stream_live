@@ -48,6 +48,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   String _currentTrackPath = '';
   final List<Map<String, String>> _myTracks = [];
   final List<Map<String, dynamic>> _chat = [];
+  String? _activeGiftBanner;
   final TextEditingController _msgCtrl = TextEditingController();
   void _openGifts() {
     final gifts = [
