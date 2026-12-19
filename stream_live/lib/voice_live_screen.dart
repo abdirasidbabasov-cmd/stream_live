@@ -460,58 +460,9 @@ _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'отправ�
 }
 });
 }
-void _openGiftsSheet({int? seatIndex}) {
-final gifts = [
-{'name': 'Роза 🌹', 'cost': 10},
-{'name': 'Неон-сердце 💖', 'cost': 50},
-{'name': 'Корона 👑', 'cost': 200},
-{'name': 'Спорткар 🏎️', 'cost': 500},
-];
-final targetLabel = (seatIndex != null && _seats[seatIndex] != null) ? 'Подарок для ${_seats[seatIndex]!['name']}' : 'Подарок Ведущему';
-showModalBottomSheet(
-context: context,
-backgroundColor: const Color(0xFF141620),
-shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-builder: (ctx) => Padding(
-padding: const EdgeInsets.all(18),
-child: Column(mainAxisSize: MainAxisSize.min, children: [
-Row(children: [
-Text(targetLabel, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)),
-const Spacer(),
-Text('Баланс: ${widget.bal} ⚡', style: const TextStyle(color: Color(0xFF00F0FF), fontWeight: FontWeight.bold, fontSize: 12.5)),
-]),
-const SizedBox(height: 14),
-Row(
-children: gifts.map((g) {
-final name = g['name'] as String;
-final cost = g['cost'] as int;
-return Expanded(
-child: GestureDetector(
-onTap: () {
-Navigator.pop(ctx);
-_sendGift(name, cost, seatIndex: seatIndex);
-},
-child: Container(
-margin: const EdgeInsets.symmetric(horizontal: 4),
-padding: const EdgeInsets.symmetric(vertical: 12),
-decoration: BoxDecoration(color: const Color(0xFF1B1E2C), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF00F0FF).withOpacity(0.4))),
-child: Column(children: [
-Text(name.split(' ').last, style: const TextStyle(fontSize: 24)),
-const SizedBox(height: 4),
-Text(name.split(' ').first, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-const SizedBox(height: 2),
-Text('$cost ⚡', style: const TextStyle(color: Color(0xFF00F0FF), fontSize: 11, fontWeight: FontWeight.w900)),
-]),
-),
-),
-);
-}).toList(),
-),
-]),
-),
-);
-}
-void _onSeatTap(int index) {
+void _openGiftsSheet({int? seatIndex}){final t=seatIndex!=null?(_seats[seatIndex]['name']??'Участник'):widget.hostName;showEnhancedGiftsSheet(context:context,targetLabel:t,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost,seatIndex:seatIndex);setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:t,gift:g,combo:combo));return true;});}
+
+  void _onSeatTap(int index) {
 final seat = _seats[index];
 if (seat == null) {
 showModalBottomSheet(
