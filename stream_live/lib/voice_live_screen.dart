@@ -460,7 +460,7 @@ _chat.add({'user': UserSession.displayName, 'lvl': 'VIP', 'text': 'отправ�
 }
 });
 }
-void _openGiftsSheet({int? seatIndex}){final t=seatIndex!=null?(_seats[seatIndex]['name']??'Участник'):widget.hostName;showEnhancedGiftsSheet(context:context,targetLabel:t,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost,seatIndex:seatIndex);setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:t,gift:g,combo:combo));return true;});}
+void _openGiftsSheet({int? seatIndex}){final t=seatIndex!=null?(_seats[seatIndex]?['name']??'Участник'):'Голосовой чат';showEnhancedGiftsSheet(context:context,targetLabel:t,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost,seatIndex:seatIndex);setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:t,gift:g,combo:combo));return true;});}
 
   void _onSeatTap(int index) {
 final seat = _seats[index];
