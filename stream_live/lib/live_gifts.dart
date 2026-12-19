@@ -59,7 +59,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'wolf', name: 'Волк', emoji: '🐺', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'sportcar', name: 'Спорткар', emoji: '🚘', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 1, tab: 'Подарки'),
-  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/Огненный дракон.mp4', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 1, tab: 'Подарки'),
 
   // Вкладка: LIVE FEST
@@ -491,9 +491,8 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          ColorFiltered(
-            // Делает чёрный фон 3D-футажей прозрачным поверх видео эфира
-            colorFilter: const ColorFilter.mode(Colors.transparent, BlendMode.screen),
+          Opacity(
+            opacity: 0.92,
             child: FittedBox(
               fit: BoxFit.cover,
               child: SizedBox(
