@@ -381,102 +381,277 @@ style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight
 );
 }
 }
+
 class GiftOverlayLayer extends StatelessWidget {
-final ActiveGiftAnimation? activeGift;
-final VoidCallback onFinished;
-const GiftOverlayLayer({
-super.key,
-required this.activeGift,
-required this.onFinished,
-});
-@override
-Widget build(BuildContext context) {
-if (activeGift == null) return const SizedBox.shrink();
-return IgnorePointer(
-child: _AnimatedGiftStage(
-key: ValueKey('${activeGift!.id}${activeGift!.combo}'),
-item: activeGift!,
-onFinished: onFinished,
-),
-);
+  final ActiveGiftAnimation? activeGift;
+  final VoidCallback onFinished;
+
+  const GiftOverlayLayer({
+    super.key,
+    required this.activeGift,
+    required this.onFinished,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (activeGift == null) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: _TikTokFullScreenGiftStage(
+        key: ValueKey('${activeGift!.id}_${activeGift!.combo}'),
+        item: activeGift!,
+        onFinished: onFinished,
+      ),
+    );
+  }
 }
+
+class _TikTokFullScreenGiftStage extends StatefulWidget {
+  final ActiveGiftAnimation item;
+  final VoidCallback onFinished;
+
+  const _TikTokFullScreenGiftStage({
+    super.key,
+    required this.item,
+    required this.onFinished,
+  });
+
+  @override
+  State<_TikTokFullScreenGiftStage> createState() => _TikTokFullScreenGiftStageState();
 }
-class _AnimatedGiftStage extends StatefulWidget {
-final ActiveGiftAnimation item;
-final VoidCallback onFinished;
-const _AnimatedGiftStage({
-super.key,
-required this.item,
-required this.onFinished,
-});
-@override
-State<_AnimatedGiftStage> createState() => _AnimatedGiftStageState();
-}
-class _AnimatedGiftStageState extends State<_AnimatedGiftStage>
-with SingleTickerProviderStateMixin {
-late final AnimationController _ctrl;
-@override
-void initState() {
-super.initState();
-_ctrl = AnimationController(
-vsync: this,
-duration: Duration(milliseconds: widget.item.gift.cost >= 1000 ? 3200 : 2200),
-)..forward().whenComplete(() {
-if (mounted) widget.onFinished();
-});
-}
-@override
-void dispose() {
-_ctrl.dispose();
-super.dispose();
-}
-@override
-Widget build(BuildContext context) {
-return AnimatedBuilder(
-animation: _ctrl,
-builder: (context, child) {
-final t = _ctrl.value;
-final opacity = t < 0.15 ? (t / 0.15) : (t > 0.8 ? ((1.0 - t) / 0.2) : 1.0);
-final scale = 0.7 + sin(min(t * 1.4, 1.0) * pi) * 0.5;
-return Center(
-child: Opacity(
-opacity: opacity.clamp(0.0, 1.0),
-child: Column(
-mainAxisSize: MainAxisSize.min,
-children: [
+
+class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final List<_ParticleSeed> _particles;
+
+  @override
+  void initState() {
+    super.initState();
+    final rnd = Random(widget.item.id + widget.item.combo * 31);
+    final isEpic = widget.item.gift.cost >= 1000;
+    final count = isEpic ? 65 : 32;
+
+    _particles = List.generate(count, (i) {
+      return _ParticleSeed(
+        angle: rnd.nextDouble() * 2 * pi,
+        speed: 0.25 + rnd.nextDouble() * 0.85,
+        size: 6 + rnd.nextDouble() * 14,
+        startX: rnd.nextDouble(),
+        wobble: rnd.nextDouble() * 2 * pi,
+        color: [
+          const Color(0xFFFF2C55),
+          const Color(0xFFFFC107),
+          const Color(0xFF00F2FE),
+          const Color(0xFFA855F7),
+          const Color(0xFF38EF7D),
+          Colors.white,
+        ][i % 6],
+      );
+    });
+
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: isEpic ? 3800 : 2500),
+    )..forward().whenComplete(() {
+        if (mounted) widget.onFinished();
+      });
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  String _motionType(String id) {
+    if (['silver_car', 'pink_dream', 'moto', 'train', 'sportcar', 'yacht'].contains(id)) {
+      return 'drive'; // Въезд сбоку со шлейфом
+    }
+    if (['private_jet', 'eagle', 'meteor', 'galaxy_fest', 'unicorn'].contains(id)) {
+      return 'fly'; // Пролёт по диагонали
+    }
+    if (['box_1', 'heart_rain', 'swan', 'unison', 'music_friend'].contains(id)) {
+      return 'rain'; // Дождь из сердец/лепестков/нот
+    }
+    return 'epic_burst'; // Мощный взрыв + фейерверк по центру
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final motion = _motionType(widget.item.gift.id);
+    final isEpic = widget.item.gift.cost >= 1000;
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = _ctrl.value;
+        final fade = t < 0.12
+            ? (t / 0.12)
+            : (t > 0.82 ? ((1.0 - t) / 0.18) : 1.0);
+
+        // Лёгкая кинематографичная тряска экрана для дорогих подарков
+        final shake = (isEpic && t > 0.15 && t < 0.45)
+            ? sin(t * 95) * 6.0 * (1.0 - (t - 0.15) / 0.3)
+            : 0.0;
+
+        // Вычисляем траекторию главного объекта
+        double dx = 0;
+        double dy = 0;
+        double scale = 1.0;
+
+        if (motion == 'drive') {
+          // Вылетает слева направо с торможением в центре
+          final p = Curves.easeOutCubic.transform(min(t * 1.4, 1.0));
+          dx = -size.width * 0.65 * (1.0 - p) + (t > 0.75 ? (t - 0.75) * size.width * 2.5 : 0);
+          dy = 25 + sin(t * 28) * 3;
+          scale = 0.85 + p * 0.35;
+        } else if (motion == 'fly') {
+          // Пролёт снизу-слева вверх-вправо по дуге
+          final p = Curves.easeInOutCubic.transform(t);
+          dx = -size.width * 0.45 + p * size.width * 0.9;
+          dy = size.height * 0.22 - sin(p * pi) * size.height * 0.38;
+          scale = 0.65 + sin(p * pi) * 0.75;
+        } else {
+          // Мощное появление по центру с пульсацией
+          final pop = Curves.elasticOut.transform(min(t * 2.2, 1.0));
+          scale = 0.5 + pop * (isEpic ? 0.85 : 0.65);
+          dy = -15 + sin(t * 8) * 8;
+        }
+
+        return Transform.translate(
+          offset: Offset(shake, shake * 0.5),
+          child: Opacity(
+            opacity: fade.clamp(0.0, 1.0),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // 1. Фоновое неоновое затемнение для дорогих подарков
+                if (isEpic)
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        colors: [
+                          const Color(0xFFFF2C55).withOpacity(0.28 * sin(t * pi)),
+                          const Color(0xFF7000FF).withOpacity(0.18 * sin(t * pi)),
+                          Colors.black.withOpacity(0.35 * sin(t * pi)),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // 2. Слой частиц (салюты, лепестки, звёзды)
+                CustomPaint(
+                  painter: _GiftParticlesPainter(
+                    progress: t,
+                    particles: _particles,
+                    motion: motion,
+                    emoji: widget.item.gift.emoji,
+                  ),
+                ),
+
+                // 3. Главный анимированный подарок
+                Center(
+                  child: Transform.translate(
+                    offset: Offset(dx, dy),
+                    child: Transform.scale(
+                      scale: scale,
+                      child: Container(
+                        padding: const EdgeInsets.all(26),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: (isEpic ? const Color(0xFFFFC107) : const Color(0xFFFF2C55))
+                                  .withOpacity(0.55),
+                              blurRadius: isEpic ? 55 : 35,
+                              spreadRadius: isEpic ? 12 : 4,
+                            ),
+                          ],
+                        ),
+                        child: Text(
+                          widget.item.gift.emoji,
+                          style: TextStyle(fontSize: isEpic ? 115 : 88),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+                // 4. Фирменный TikTok-баннер слева с комбо-счётчиком x2, x3...
+                Positioned(
+                  left: 14,
+                  bottom: size.height * 0.34,
+                  child: Transform.translate(
+                    offset: Offset(-180 * (1.0 - Curves.easeOutBack.transform(min(t * 4.5, 1.0))), 0),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        gradient: LinearGradient(
+                          colors: isEpic
+                              ? [const Color(0xFFFF512F), const Color(0xFFDD2476), const Color(0xFF7000FF)]
+                              : [const Color(0xFFFF2C55).withOpacity(0.92), const Color(0xFF1F1C2C).withOpacity(0.92)],
+                        ),
+                        border: Border.all(color: Colors.white54, width: 1.2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFFFF2C55).withOpacity(0.5),
+                            blurRadius: 16,
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircleAvatar(
+                            radius: 17,
+                            backgroundColor: Colors.white24,
+                            child: Text(
+                              widget.item.sender.isNotEmpty ? widget.item.sender[0].toUpperCase() : 'U',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                widget.item.sender,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                              Text(
+                                'отправил(-а) ${widget.item.gift.name}',
+                                style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(width: 10),
+                          Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 28)),
+                          if (widget.item.combo > 1) ...[
+const SizedBox(width: 6),
 Transform.scale(
-scale: scale,
-child: Container(
-padding: const EdgeInsets.all(22),
-decoration: BoxDecoration(
-shape: BoxShape.circle,
-gradient: RadialGradient(
-colors: [
-const Color(0xFFFF2C55).withOpacity(0.55),
-const Color(0xFFFFC107).withOpacity(0.15),
-Colors.transparent,
+scale: 1.0 + sin(min(t * 6, 1.0) * pi) * 0.35,
+child: Text(
+'x${widget.item.combo}',
+style: const TextStyle(
+color: Color(0xFFFFD200),
+fontWeight: FontWeight.w900,
+fontStyle: FontStyle.italic,
+fontSize: 22,
+shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+),
+),
+),
+],
 ],
 ),
 ),
-child: Text(
-widget.item.gift.emoji,
-style: TextStyle(fontSize: widget.item.gift.cost >= 1000 ? 96 : 74),
-),
-),
-),
-const SizedBox(height: 8),
-Container(
-padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-decoration: BoxDecoration(
-borderRadius: BorderRadius.circular(24),
-gradient: const LinearGradient(colors: [Color(0xFFFF2C55), Color(0xFFFF6B00)]),
-border: Border.all(color: Colors.white70, width: 1.2),
-),
-child: Text(
-widget.item.combo > 1
-? '${widget.item.sender} → ${widget.item.gift.name} x${widget.item.combo}'
-: '${widget.item.sender} → ${widget.item.gift.name}',
-style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
 ),
 ),
 ],
@@ -486,4 +661,72 @@ style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSiz
 },
 );
 }
+}
+class _ParticleSeed {
+final double angle;
+final double speed;
+final double size;
+final double startX;
+final double wobble;
+final Color color;
+_ParticleSeed({
+required this.angle,
+required this.speed,
+required this.size,
+required this.startX,
+required this.wobble,
+required this.color,
+});
+}
+class _GiftParticlesPainter extends CustomPainter {
+final double progress;
+final List<_ParticleSeed> particles;
+final String motion;
+final String emoji;
+_GiftParticlesPainter({
+required this.progress,
+required this.particles,
+required this.motion,
+required this.emoji,
+});
+@override
+void paint(Canvas canvas, Size size) {
+final center = Offset(size.width / 2, size.height / 2);
+// Светящиеся ударные кольца для дорогих подарков
+if (motion == 'epic_burst') {
+for (int ring = 0; ring < 2; ring++) {
+final rProg = ((progress - ring * 0.12) * 1.4).clamp(0.0, 1.0);
+if (rProg > 0 && rProg < 1) {
+final ringPaint = Paint()
+..style = PaintingStyle.stroke
+..strokeWidth = 3.5 * (1.0 - rProg)
+..color = const Color(0xFFFFC107).withOpacity(0.55 * (1.0 - rProg));
+canvas.drawCircle(center, rProg * size.width * 0.55, ringPaint);
+}
+}
+}
+for (final p in particles) {
+final paint = Paint()
+..color = p.color.withOpacity((1.0 - progress * 0.85).clamp(0.0, 1.0))
+..style = PaintingStyle.fill;
+if (motion == 'rain') {
+// Дождь сверху вниз с плавным покачиванием
+final x = p.startX * size.width + sin(progress * 6 + p.wobble) * 28;
+final y = -30 + progress * (size.height + 60) * (0.7 + p.speed * 0.5);
+canvas.drawCircle(Offset(x, y), p.size * 0.45, paint);
+} else {
+// Салют / световой шлейф из центра
+final dist = progress * size.width * 0.65 * p.speed;
+final gravity = progress * progress * 90;
+final pos = Offset(
+center.dx + cos(p.angle) * dist,
+center.dy + sin(p.angle) * dist + gravity,
+);
+canvas.drawCircle(pos, p.size * 0.42 * (1.0 - progress * 0.5), paint);
+}
+}
+}
+@override
+bool shouldRepaint(covariant _GiftParticlesPainter oldDelegate) =>
+oldDelegate.progress != progress;
 }
