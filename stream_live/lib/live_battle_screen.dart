@@ -461,7 +461,7 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
               ),
             ],
             const Spacer(),
-            if (_activeGiftBanner != null)
+            if (false && _activeGiftBanner != null)
               Align(
                 alignment: Alignment.centerLeft,
                 child: Container(

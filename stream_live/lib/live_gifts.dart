@@ -492,64 +492,17 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Stack(
-            fit: StackFit.expand,
-            children: [
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: SizedBox(
-                  width: double.infinity,
-                  height: size.height * 0.56,
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox(
-                      width: _videoCtrl!.value.size.width,
-                      height: _videoCtrl!.value.size.height,
-                      child: VideoPlayer(_videoCtrl!),
-                    ),
-                  ),
-                ),
+          Opacity(
+            opacity: 0.88,
+            child: FittedBox(
+              fit: BoxFit.cover,
+              child: SizedBox(
+                width: _videoCtrl!.value.size.width,
+                height: _videoCtrl!.value.size.height,
+                child: VideoPlayer(_videoCtrl!),
               ),
-              // Мягкое плавное растворение верхней кромки видео без тёмной полосы
-              Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      const Color(0xFF0A0C12).withOpacity(0.35),
-                      const Color(0xFF0A0C12).withOpacity(0.68),
-                      const Color(0xFF0A0C12).withOpacity(0.25),
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.65),
-                    ],
-                    stops: const [0.18, 0.34, 0.44, 0.56, 0.76, 1.0],
-                  ),
-                ),
-              ),
-            ],
-          )
-        else
-          // Запасная анимация, если видеофайл ещё не загружен
-          AnimatedBuilder(
-            animation: _ctrl,
-            builder: (context, _) {
-              final t = _ctrl.value;
-              final fade = t < 0.15 ? (t / 0.15) : (t > 0.8 ? ((1.0 - t) / 0.2) : 1.0);
-              final scale = 0.7 + sin(min(t * 1.4, 1.0) * pi) * 0.55;
-              return Center(
-                child: Opacity(
-                  opacity: fade.clamp(0.0, 1.0),
-                  child: Transform.scale(
-                    scale: scale,
-                    child: Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 110)),
-                  ),
-                ),
-              );
-            },
+            ),
           ),
-
         // 2. Компактный полупрозрачный баннер отправителя
         Positioned(
           left: 12,
@@ -582,7 +535,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11),
                     ),
                     Text(
-                      'отправил(-а) \${widget.item.gift.name}',
+                      "отправил(-а) \${widget.item.gift.name}",
                       style: const TextStyle(color: Colors.white70, fontSize: 9.5),
                     ),
                   ],
