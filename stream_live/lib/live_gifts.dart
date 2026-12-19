@@ -393,7 +393,7 @@ required this.onFinished,
 Widget build(BuildContext context) {
 if (activeGift == null) return const SizedBox.shrink();
 return IgnorePointer(
-child: AnimatedGiftStage(
+child: _AnimatedGiftStage(
 key: ValueKey('${activeGift!.id}${activeGift!.combo}'),
 item: activeGift!,
 onFinished: onFinished,
