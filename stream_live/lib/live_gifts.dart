@@ -493,32 +493,38 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
           Align(
             alignment: Alignment.bottomCenter,
-            child: FractionallySizedBox(
-              widthFactor: 1.0,
-              heightFactor: 0.62,
-              child: ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      Colors.white,
-                      Colors.white,
-                      Colors.transparent,
-                    ],
-                    stops: [0.0, 0.32, 0.88, 1.0],
-                  ).createShader(bounds);
-                },
-                blendMode: BlendMode.dstIn,
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    width: _videoCtrl!.value.size.width,
-                    height: _videoCtrl!.value.size.height,
-                    child: VideoPlayer(_videoCtrl!),
+            child: SizedBox(
+              width: double.infinity,
+              height: size.height * 0.58,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: _videoCtrl!.value.size.width,
+                      height: _videoCtrl!.value.size.height,
+                      child: VideoPlayer(_videoCtrl!),
+                    ),
                   ),
-                ),
+                  // Плавная виньетка сверху и снизу поверх Android SurfaceView
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.95),
+                          Colors.black.withOpacity(0.45),
+                          Colors.transparent,
+                          Colors.transparent,
+                          Colors.black.withOpacity(0.85),
+                        ],
+                        stops: const [0.0, 0.22, 0.42, 0.82, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           )
