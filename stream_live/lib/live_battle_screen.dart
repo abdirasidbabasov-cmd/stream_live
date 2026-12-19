@@ -376,43 +376,7 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
 );
 }
 
-  void _openGifts() {
-    final gifts = [
-      {'name': 'Роза 🌹', 'cost': 50, 'pts': 100},
-      {'name': 'Сердце 💖', 'cost': 200, 'pts': 500},
-      {'name': 'Корона 👑', 'cost': 500, 'pts': 1500},
-      {'name': 'Спорткар 🏎️', 'cost': 1500, 'pts': 5000},
-    ];
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: const Color(0xFF1A1A1C),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Подарки • Баланс: ${widget.bal} ⚡ NEON', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: gifts.map((g) => GestureDetector(
-                onTap: () { Navigator.pop(ctx); _sendGift(g['name'] as String, g['cost'] as int, g['pts'] as int); },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(14)),
-                  child: Column(children: [
-                    Text(g['name'] as String, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
-                    Text('${g['cost']} ⚡ NEON', style: const TextStyle(color: Colors.amber, fontSize: 12, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              )).toList(),
-            ),
-          ]),
-        ),
-      ),
-    );
-  }
+  void _openGifts(){showEnhancedGiftsSheet(context:context,targetLabel:widget.hostName,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost);setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:widget.hostName,gift:g,combo:combo));return true;});}
 
   Widget _pill(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
