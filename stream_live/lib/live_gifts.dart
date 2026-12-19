@@ -59,6 +59,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'wolf', name: 'Волк', emoji: '🐺', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'sportcar', name: 'Спорткар', emoji: '🚘', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'spearman', name: 'Божественный копейщик', emoji: '🔱', videoAsset: 'assets/gift_videos/spearman.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 1, tab: 'Подарки'),
 
@@ -491,15 +492,15 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              width: double.infinity,
-              height: size.height * 0.58,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  FittedBox(
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: size.height * 0.56,
+                  child: FittedBox(
                     fit: BoxFit.cover,
                     child: SizedBox(
                       width: _videoCtrl!.value.size.width,
@@ -507,26 +508,27 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                       child: VideoPlayer(_videoCtrl!),
                     ),
                   ),
-                  // Плавная виньетка сверху и снизу поверх Android SurfaceView
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.95),
-                          Colors.black.withOpacity(0.45),
-                          Colors.transparent,
-                          Colors.transparent,
-                          Colors.black.withOpacity(0.85),
-                        ],
-                        stops: const [0.0, 0.22, 0.42, 0.82, 1.0],
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+              // Бесшовный полноэкранный градиент с захлёстом выше кромки видео
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      const Color(0xFF0D0F18).withOpacity(0.55),
+                      const Color(0xFF0D0F18).withOpacity(0.96),
+                      const Color(0xFF0D0F18).withOpacity(0.35),
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.75),
+                    ],
+                    stops: const [0.28, 0.38, 0.45, 0.56, 0.78, 1.0],
+                  ),
+                ),
+              ),
+            ],
           )
         else
           // Запасная анимация, если видеофайл ещё не загружен
