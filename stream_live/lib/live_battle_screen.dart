@@ -376,7 +376,7 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
 );
 }
 
-  void _openGifts(){showEnhancedGiftsSheet(context:context,targetLabel:widget.hostName,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost,const Color(0xFFFF2C55));setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:widget.hostName,gift:g,combo:combo));return true;});}
+  void _openGifts(){showEnhancedGiftsSheet(context:context,targetLabel:widget.hostName,initialBalance:widget.bal,onSendGift:(g,combo){if(widget.bal<g.cost)return false;_sendGift(g.emoji+" "+g.name,g.cost,g.emoji);setState(()=>_activeFullGift=ActiveGiftAnimation(id:++_emojiSeq,sender:UserSession.displayName,target:widget.hostName,gift:g,combo:combo));return true;});}
 
   Widget _pill(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
