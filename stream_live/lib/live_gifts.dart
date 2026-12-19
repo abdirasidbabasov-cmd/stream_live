@@ -8,6 +8,7 @@ class GiftCatalogItem {
   final String name;
   final String emoji;
   final String? assetPath;
+  final String? videoAsset;
   final int cost;
   final String tab; // 'Подарки', 'LIVE FEST', 'Интерактив', 'Песни'
   final String? badge;
@@ -17,6 +18,7 @@ class GiftCatalogItem {
     required this.name,
     required this.emoji,
     this.assetPath,
+    this.videoAsset,
     required this.cost,
     this.tab = 'Подарки',
     this.badge,
@@ -57,7 +59,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'wolf', name: 'Волк', emoji: '🐺', cost: 5500, tab: 'Подарки'),
   GiftCatalogItem(id: 'sportcar', name: 'Спорткар', emoji: '🚘', cost: 7000, tab: 'Подарки'),
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 12000, tab: 'Подарки'),
-  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', cost: 29999, tab: 'Подарки'),
+  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/Огненный дракон.mp4', cost: 5000, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 15999, tab: 'Подарки'),
 
   // Вкладка: LIVE FEST
