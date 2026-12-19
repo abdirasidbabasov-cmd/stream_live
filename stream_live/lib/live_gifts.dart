@@ -491,14 +491,22 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Opacity(
-            opacity: 0.92,
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _videoCtrl!.value.size.width,
-                height: _videoCtrl!.value.size.height,
-                child: VideoPlayer(_videoCtrl!),
+          Container(
+            color: Colors.black.withOpacity(0.55),
+            alignment: Alignment.center,
+            child: FractionallySizedBox(
+              widthFactor: 0.82,
+              heightFactor: 0.75,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: SizedBox(
+                    width: _videoCtrl!.value.size.width,
+                    height: _videoCtrl!.value.size.height,
+                    child: VideoPlayer(_videoCtrl!),
+                  ),
+                ),
               ),
             ),
           )
