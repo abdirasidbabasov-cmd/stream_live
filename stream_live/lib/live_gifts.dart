@@ -510,7 +510,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                   ),
                 ),
               ),
-              // Бесшовный полноэкранный градиент с захлёстом выше кромки видео
+              // Мягкое плавное растворение верхней кромки видео без тёмной полосы
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -518,13 +518,13 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                     end: Alignment.bottomCenter,
                     colors: [
                       Colors.transparent,
-                      const Color(0xFF0D0F18).withOpacity(0.55),
-                      const Color(0xFF0D0F18).withOpacity(0.96),
-                      const Color(0xFF0D0F18).withOpacity(0.35),
+                      const Color(0xFF0A0C12).withOpacity(0.35),
+                      const Color(0xFF0A0C12).withOpacity(0.68),
+                      const Color(0xFF0A0C12).withOpacity(0.25),
                       Colors.transparent,
-                      Colors.black.withOpacity(0.75),
+                      Colors.black.withOpacity(0.65),
                     ],
-                    stops: const [0.28, 0.38, 0.45, 0.56, 0.78, 1.0],
+                    stops: const [0.18, 0.34, 0.44, 0.56, 0.76, 1.0],
                   ),
                 ),
               ),
@@ -550,56 +550,54 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
             },
           ),
 
-        // 2. TikTok-баннер отправителя слева с комбо-счётчиком x2, x3, x5...
+        // 2. Компактный полупрозрачный баннер отправителя
         Positioned(
-          left: 14,
-          bottom: size.height * 0.36,
+          left: 12,
+          bottom: size.height * 0.48,
           child: Container(
-            padding: const EdgeInsets.fromLTRB(8, 6, 14, 6),
+            padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(30),
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFF2C55), Color(0xFF7000FF)],
-              ),
-              border: Border.all(color: Colors.white54, width: 1.2),
+              borderRadius: BorderRadius.circular(22),
+              color: Colors.black.withOpacity(0.38),
+              border: Border.all(color: Colors.white24, width: 0.8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 CircleAvatar(
-                  radius: 17,
+                  radius: 13,
                   backgroundColor: Colors.white24,
                   child: Text(
                     widget.item.sender.isNotEmpty ? widget.item.sender[0].toUpperCase() : 'U',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
                       widget.item.sender,
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11),
                     ),
                     Text(
-                      'отправил(-а) ${widget.item.gift.name}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 10.5),
+                      'отправил(-а) \${widget.item.gift.name}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 9.5),
                     ),
                   ],
                 ),
-                const SizedBox(width: 10),
-                Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 28)),
+                const SizedBox(width: 6),
+                Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 20)),
                 if (widget.item.combo > 1) ...[
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 4),
                   Text(
-                    'x${widget.item.combo}',
+                    'x\${widget.item.combo}',
                     style: const TextStyle(
                       color: Color(0xFFFFD200),
                       fontWeight: FontWeight.w900,
                       fontStyle: FontStyle.italic,
-                      fontSize: 22,
+                      fontSize: 16,
                     ),
                   ),
                 ],
