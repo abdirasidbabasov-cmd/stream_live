@@ -59,6 +59,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'wolf', name: 'Волк', emoji: '🐺', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'sportcar', name: 'Спорткар', emoji: '🚘', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'bmw_m3', name: 'BMW M3', emoji: '🏎️', videoAsset: 'assets/gift_videos/bmw_m3.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'spearman', name: 'Божественный копейщик', emoji: '🔱', videoAsset: 'assets/gift_videos/spearman.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 1, tab: 'Подарки'),
@@ -492,42 +493,23 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              width: double.infinity,
-              height: size.height * 0.52,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.cover,
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.98,
+              heightFactor: 0.88,
+              child: Opacity(
+                opacity: 0.68,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: FittedBox(
+                    fit: BoxFit.contain,
                     child: SizedBox(
                       width: _videoCtrl!.value.size.width,
                       height: _videoCtrl!.value.size.height,
                       child: VideoPlayer(_videoCtrl!),
                     ),
                   ),
-                  // Мягкая дымка-переход на стыке с верхним экраном ведущих (как в TikTok)
-                  Align(
-                    alignment: Alignment.topCenter,
-                    child: Container(
-                      height: 46,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withOpacity(0.65),
-                            Colors.white.withOpacity(0.18),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.45, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
