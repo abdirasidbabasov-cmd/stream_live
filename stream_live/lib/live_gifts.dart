@@ -517,7 +517,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
         // 2. Компактная полупрозрачная плашка отправителя над нижней сценой (как в TikTok)
         Positioned(
           left: 12,
-          bottom: size.height * 0.53,
+          bottom: size.height * 0.36,
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
             decoration: BoxDecoration(
@@ -546,7 +546,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11),
                     ),
                     Text(
-                      "отправил(-а) \${widget.item.gift.name}",
+                      'отправил(-а) ' + widget.item.gift.name,
                       style: const TextStyle(color: Colors.white70, fontSize: 9.5),
                     ),
                   ],
