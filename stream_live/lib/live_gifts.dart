@@ -492,26 +492,55 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Opacity(
-            opacity: 0.88,
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _videoCtrl!.value.size.width,
-                height: _videoCtrl!.value.size.height,
-                child: VideoPlayer(_videoCtrl!),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: double.infinity,
+              height: size.height * 0.52,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      width: _videoCtrl!.value.size.width,
+                      height: _videoCtrl!.value.size.height,
+                      child: VideoPlayer(_videoCtrl!),
+                    ),
+                  ),
+                  // Мягкая дымка-переход на стыке с верхним экраном ведущих (как в TikTok)
+                  Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      height: 46,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.black.withOpacity(0.65),
+                            Colors.white.withOpacity(0.18),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.45, 1.0],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        // 2. Компактный полупрозрачный баннер отправителя
+
+        // 2. Компактная полупрозрачная плашка отправителя над нижней сценой (как в TikTok)
         Positioned(
           left: 12,
-          bottom: size.height * 0.48,
+          bottom: size.height * 0.53,
           child: Container(
             padding: const EdgeInsets.fromLTRB(6, 4, 10, 4),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              color: Colors.black.withOpacity(0.38),
+              borderRadius: BorderRadius.circular(20),
+              color: Colors.black.withOpacity(0.42),
               border: Border.all(color: Colors.white24, width: 0.8),
             ),
             child: Row(
@@ -545,7 +574,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                 if (widget.item.combo > 1) ...[
                   const SizedBox(width: 4),
                   Text(
-                    'x\${widget.item.combo}',
+                    "x\${widget.item.combo}",
                     style: const TextStyle(
                       color: Color(0xFFFFD200),
                       fontWeight: FontWeight.w900,
