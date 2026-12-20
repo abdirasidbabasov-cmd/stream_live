@@ -61,7 +61,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'bmw_m3', name: 'BMW M3', emoji: '🏎️', videoAsset: 'assets/gift_videos/bmw_m3.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'spearman', name: 'Божественный копейщик', emoji: '🔱', videoAsset: 'assets/gift_videos/spearman.mp4', cost: 1, tab: 'Подарки'),
-  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', assetPath: 'assets/gifts/dragon.png', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 1, tab: 'Подарки'),
 
   // Вкладка: LIVE FEST
@@ -552,7 +552,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                   ],
                 ),
                 const SizedBox(width: 6),
-                Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 20)),
+                widget.item.gift.assetPath != null ? Image.asset(widget.item.gift.assetPath!, width: 26, height: 26, fit: BoxFit.contain) : Text(widget.item.gift.emoji, style: const TextStyle(fontSize: 20)),
                 if (widget.item.combo > 1) ...[
                   const SizedBox(width: 4),
                   Text(
