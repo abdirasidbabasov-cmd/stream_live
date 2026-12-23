@@ -60,9 +60,9 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'sportcar', name: 'Спорткар', emoji: '🚘', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'eagle', name: 'Орел', emoji: '🦅', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'rose', name: 'Роза', emoji: '🌹', assetPath: 'assets/gifts/rose.gif', cost: 1, tab: 'Подарки'),
-  GiftCatalogItem(id: 'bmw_m3', name: 'BMW M3', emoji: '🏎️', assetPath: 'assets/gifts/bmw_m3.png', videoAsset: 'assets/gift_videos/bmw_m3.mp4', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'bmw_m3', name: 'BMW M3', emoji: '🏎️', videoAsset: 'assets/gift_videos/bmw_m3.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'spearman', name: 'Божественный копейщик', emoji: '🔱', assetPath: 'assets/gifts/spearman.png', videoAsset: 'assets/gift_videos/spearman.mp4', cost: 1, tab: 'Подарки'),
-  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', assetPath: 'assets/gifts/dragon.png', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'dragon', name: 'Огненный дракон', emoji: '🐉', videoAsset: 'assets/gift_videos/dragon.mp4', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'stadium', name: 'Стадион', emoji: '🏟️', cost: 1, tab: 'Подарки'),
 
   // Вкладка: LIVE FEST
