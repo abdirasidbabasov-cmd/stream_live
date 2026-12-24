@@ -493,56 +493,22 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Stack(
-            fit: StackFit.expand,
-            children: [
-              // 1. Яркое видео в нижней половине экрана (56% высоты)
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: SizedBox(
-                  width: double.infinity,
-                  height: size.height * 0.56,
-                  child: Opacity(
-                    opacity: 0.90,
-                    child: FittedBox(
-                      fit: BoxFit.cover,
-                      child: SizedBox(
-                        width: _videoCtrl!.value.size.width,
-                        height: _videoCtrl!.value.size.height,
-                        child: VideoPlayer(_videoCtrl!),
-                      ),
-                    ),
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.85,
+              child: ColorFiltered(
+                // Режим сложения (Additive/Screen) растворяет тёмный фон видео поверх эфира
+                colorFilter: const ColorFilter.mode(Colors.black, BlendMode.plus),
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  child: SizedBox(
+                    width: _videoCtrl!.value.size.width,
+                    height: _videoCtrl!.value.size.height,
+                    child: VideoPlayer(_videoCtrl!),
                   ),
                 ),
               ),
-              // 2. Размытый туман (дымка) поверх линии стыка в центре экрана
-              Positioned(
-                left: 0,
-                right: 0,
-                top: size.height * 0.36,
-                height: size.height * 0.16,
-                child: ClipRect(
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.transparent,
-                            const Color(0xFF141824).withOpacity(0.55),
-                            const Color(0xFF141824).withOpacity(0.72),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.38, 0.62, 1.0],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
 
         // 2. Компактная полупрозрачная плашка отправителя над нижней сценой (как в TikTok)
