@@ -497,7 +497,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
               fit: StackFit.expand,
               children: [
                 Opacity(
-                  opacity: 0.62,
+                  opacity: 0.52,
                   child: FittedBox(
                     fit: BoxFit.cover,
                     child: SizedBox(
@@ -513,7 +513,7 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.white.withOpacity(0.14),
+                        Colors.transparent,
                         Colors.transparent,
                         Colors.black.withOpacity(0.35),
                       ],
