@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 import 'dart:math';
@@ -492,37 +493,56 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
       children: [
         // 1. Полноэкранный 3D-видеоролик подарка (если есть assets/gift_videos/<id>.mp4)
         if (_hasVideo && _videoCtrl != null && _videoCtrl!.value.isInitialized)
-          Positioned.fill(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Opacity(
-                  opacity: 0.52,
-                  child: FittedBox(
-                    fit: BoxFit.cover,
-                    child: SizedBox(
-                      width: _videoCtrl!.value.size.width,
-                      height: _videoCtrl!.value.size.height,
-                      child: VideoPlayer(_videoCtrl!),
+          Stack(
+            fit: StackFit.expand,
+            children: [
+              // 1. Яркое видео в нижней половине экрана (56% высоты)
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SizedBox(
+                  width: double.infinity,
+                  height: size.height * 0.56,
+                  child: Opacity(
+                    opacity: 0.90,
+                    child: FittedBox(
+                      fit: BoxFit.cover,
+                      child: SizedBox(
+                        width: _videoCtrl!.value.size.width,
+                        height: _videoCtrl!.value.size.height,
+                        child: VideoPlayer(_videoCtrl!),
+                      ),
                     ),
                   ),
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.transparent,
-                        Colors.transparent,
-                        Colors.black.withOpacity(0.35),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
+              ),
+              // 2. Размытый туман (дымка) поверх линии стыка в центре экрана
+              Positioned(
+                left: 0,
+                right: 0,
+                top: size.height * 0.36,
+                height: size.height * 0.16,
+                child: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            const Color(0xFF141824).withOpacity(0.55),
+                            const Color(0xFF141824).withOpacity(0.72),
+                            Colors.transparent,
+                          ],
+                          stops: const [0.0, 0.38, 0.62, 1.0],
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
 
         // 2. Компактная полупрозрачная плашка отправителя над нижней сценой (как в TikTok)
