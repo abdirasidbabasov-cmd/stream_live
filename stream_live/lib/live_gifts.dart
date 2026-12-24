@@ -48,7 +48,7 @@ const List<GiftCatalogItem> kAllLiveGifts = [
   GiftCatalogItem(id: 'cello', assetPath: 'assets/gifts/cello.jpeg', name: 'Виолончель в...', emoji: '🎻', cost: 1, tab: 'Подарки'),
     GiftCatalogItem(id: 'corgi', assetPath: 'assets/gifts/corgi.jpeg', name: 'Корги-спасате...', emoji: '🐕', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'swan', name: 'Лебедь', emoji: '🦢', cost: 1, tab: 'Подарки'),
-  GiftCatalogItem(id: 'train', assetPath: 'assets/gifts/train.jpeg', name: 'Поезд', emoji: '🚂', cost: 1, tab: 'Подарки'),
+  GiftCatalogItem(id: 'train', videoAsset: 'assets/gift_videos/train.mp4', assetPath: 'assets/gifts/train.jpeg', name: 'Поезд', emoji: '🚂', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'silver_car', assetPath: 'assets/gifts/sportcar.jpeg', name: 'Серебряный с...', emoji: '🏎️', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'pink_dream', assetPath: 'assets/gifts/tiger.jpeg', name: 'Тигр', emoji: '🩷', cost: 1, tab: 'Подарки'),
   GiftCatalogItem(id: 'moto', assetPath: 'assets/gifts/moto.jpeg', name: 'Мотоцикл', emoji: '🏍️', cost: 1, tab: 'Подарки'),
