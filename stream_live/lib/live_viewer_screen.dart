@@ -253,7 +253,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                       onSubmitted: (txt) {
                         if (txt.trim().isNotEmpty) {
                           CloudService.sendLiveMessage(_viewerName, txt.trim());
-                          _msgCtrl.clear();
+                          __msgCtrl.clear();
                         }
                       },
                       decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none),
@@ -263,11 +263,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
-                  final txt = msgCtrl.text.trim();
+                  final txt = _msgCtrl.text.trim();
                   if (txt.isEmpty) return;
                   CloudService.sendLiveMessage(_viewerName, txt);
                   setState(() => _chat.add({'user': _viewerName, 'text': txt}));
-                  msgCtrl.clear();
+                  _msgCtrl.clear();
                 },
                 child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFF00F2FE), child: Icon(Icons.send_rounded, color: Colors.black, size: 18)),
               ),
