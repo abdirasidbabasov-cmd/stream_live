@@ -28,6 +28,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   bool _showStickerWheel = false;
   bool _showEmojiBar = false;
   int _emojiSeq = 0;
+  final TextEditingController _msgCtrl = TextEditingController();
   ActiveGiftAnimation? _activeFullGift;
   final Set<String> _seenNetGifts = {};
   int _shares = 13;
