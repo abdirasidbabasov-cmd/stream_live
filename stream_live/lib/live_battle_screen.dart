@@ -86,7 +86,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
         setState(() {
           _lkRoom = room;
           _lkConnected = true;
-          room.localParticipant?.setCameraEnabled(true);
+          () async { try { await _camCtrl?.dispose(); } catch (_) {} if (mounted) setState(() { _camCtrl = null; _hostLkDiag = "LK OK (участников: \${room.remoteParticipants.length + 1})"; }); try { await room.localParticipant?.setCameraEnabled(true); await room.localParticipant?.setMicrophoneEnabled(true); } catch (e) { if (mounted) setState(() => _hostLkDiag = "CAM ERR: \$e"); } }();
           room.localParticipant?.setMicrophoneEnabled(true);
           _lkHostListener?.dispose();
           _lkHostListener = LiveKitService.listenRoomEvents(room, (data) {
