@@ -101,6 +101,16 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   Future<void> _initViewer() async {
+    _chatSub?.cancel();
+    _chatSub = CloudService.liveChatStream().listen((msgs) {
+      if (mounted) {
+        final ng = tryBuildNetworkGift(msgs, _viewerName, _seenNetGifts);
+        setState(() {
+          _chat = msgs;
+          if (ng != null) _activeFullGift = ng;
+        });
+      }
+    });
     final list = await CloudService.fetchActiveStreams();
     if (!mounted) return;
     setState(() {
@@ -122,7 +132,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     await _room?.dispose();
     final room = await LiveKitService.connectRoom(
       roomName: roomName,
-      userName: _viewerName,
+      userName: "\${_viewerName}_viewer_\${DateTime.now().millisecondsSinceEpoch % 9999}",
       isHost: false,
     );
     room.addListener(() {
