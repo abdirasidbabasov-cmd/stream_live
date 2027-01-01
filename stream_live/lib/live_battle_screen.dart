@@ -149,6 +149,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   String? _currentTrackName, _currentTrackPath;
   int _emojiSeq = 0, _shares = 24;
   ActiveGiftAnimation? _activeFullGift;
+  final Set<String> _seenNetGifts = {};
   final List<Map<String, String>> _myTracks = [];
   final List<FloatingEmojiItem> _floatingEmojis = [];
 

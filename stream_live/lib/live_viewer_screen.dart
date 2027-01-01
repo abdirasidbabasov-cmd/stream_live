@@ -1,3 +1,4 @@
+import 'live_gifts.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -26,6 +27,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   bool _showStickerWheel = false;
   bool _showEmojiBar = false;
   int _emojiSeq = 0;
+  ActiveGiftAnimation? _activeFullGift;
+  final Set<String> _seenNetGifts = {};
   int _shares = 13;
   final List<FloatingEmojiItem> _floatingEmojis = [];
 
@@ -131,7 +134,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       await _joinRoom(list.first['room_name'] ?? 'ab_main_live');
     }
     _chatSub = CloudService.liveChatStream().listen((msgs) {
-      if (mounted) setState(() => _chat = msgs);
+      if (mounted) { final ng = tryBuildNetworkGift(msgs, _viewerName, _seenNetGifts); setState(() { _chat = msgs; if (ng != null) _activeFullGift = ng; }); }
     });
   }
 

@@ -582,3 +582,24 @@ class _TikTokFullScreenGiftStageState extends State<_TikTokFullScreenGiftStage>
     );
   }
 }
+
+
+ActiveGiftAnimation? tryBuildNetworkGift(List<Map<String, dynamic>> msgs, String myName, Set<String> seenKeys) {
+  if (msgs.isEmpty) return null;
+  final last = msgs.last;
+  final user = (last['user'] ?? '').toString();
+  final text = (last['text'] ?? '').toString();
+  final key = "\$user|\$text|\${msgs.length}";
+  if (seenKeys.contains(key)) return null;
+  seenKeys.add(key);
+  if (user == myName || !text.contains('отправил(-а)')) return null;
+  for (final g in kAllLiveGifts) {
+    if (text.contains(g.name)) {
+      int combo = 1;
+      final m = RegExp(r'x(\d+)').firstMatch(text);
+      if (m != null) combo = int.tryParse(m.group(1) ?? '1') ?? 1;
+      return ActiveGiftAnimation(id: msgs.length + 1000, sender: user, target: 'Эфир', gift: g, combo: combo);
+    }
+  }
+  return null;
+}
