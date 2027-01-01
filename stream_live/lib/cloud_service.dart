@@ -112,7 +112,7 @@ class CloudService {
           active[sender] = {
             'host_name': sender,
             'title': msg.substring('__LIVE_ON__:'.length),
-            'room_name': 'room_\$sender',
+            'room_name': 'ab_main_live',
             'is_live': true,
           };
         }
