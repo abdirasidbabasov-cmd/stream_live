@@ -1,5 +1,4 @@
 import 'live_gifts.dart';
-import 'live_gifts.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart';
@@ -8,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'livekit_service.dart';
 import 'live_reactions.dart';
+import 'live_gifts.dart';
 
 class LiveViewerScreen extends StatefulWidget {
   final VoidCallback onClose;
@@ -23,11 +23,13 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   List<Map<String, dynamic>> _chat = [];
   bool _loading = true;
   String _viewerName = 'Гость_${DateTime.now().second}';
-  final msgCtrl = TextEditingController();
+  final _msgCtrl = TextEditingController();
   StreamSubscription? _chatSub;
   bool _showStickerWheel = false;
   bool _showEmojiBar = false;
   int _emojiSeq = 0;
+  ActiveGiftAnimation? _activeFullGift;
+  final Set<String> _seenNetGifts = {};
   ActiveGiftAnimation? _activeFullGift;
   final Set<String> _seenNetGifts = {};
   int _shares = 13;
@@ -51,8 +53,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141824),
-      builder: (ctx) => GiftOverlayLayer(activeGift: _activeFullGift, onFinished: () => setState(() => _activeFullGift = null)),
-          SafeArea(
+      builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -135,7 +136,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _chatSub?.cancel();
-    msgCtrl.dispose();
+    _msgCtrl.dispose();
     _room?.disconnect();
     _room?.dispose();
     super.dispose();
@@ -249,12 +250,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
                     child: TextField(
-                      controller: msgCtrl,
+                      controller: _msgCtrl,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       onSubmitted: (txt) {
                         if (txt.trim().isNotEmpty) {
                           CloudService.sendLiveMessage(_viewerName, txt.trim());
-                          msgCtrl.clear();
+                          _msgCtrl.clear();
                         }
                       },
                       decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none),
@@ -262,7 +263,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                GestureDetector(
+              GestureDetector(
                 onTap: () {
                   final txt = msgCtrl.text.trim();
                   if (txt.isEmpty) return;
@@ -281,6 +282,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               GestureDetector(
                 onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
+              ),
                 ),
               ]),
             ),
