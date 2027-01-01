@@ -23,7 +23,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   List<Map<String, dynamic>> _chat = [];
   bool _loading = true;
   String _viewerName = 'Гость_${DateTime.now().second}';
-  final _msgCtrl = TextEditingController();
+  final msgCtrl = TextEditingController();
   StreamSubscription? _chatSub;
   bool _showStickerWheel = false;
   bool _showEmojiBar = false;
@@ -135,7 +135,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _chatSub?.cancel();
-    _msgCtrl.dispose();
+    msgCtrl.dispose();
     _room?.disconnect();
     _room?.dispose();
     super.dispose();
@@ -249,12 +249,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
                     child: TextField(
-                      controller: _msgCtrl,
+                      controller: msgCtrl,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       onSubmitted: (txt) {
                         if (txt.trim().isNotEmpty) {
                           CloudService.sendLiveMessage(_viewerName, txt.trim());
-                          _msgCtrl.clear();
+                          msgCtrl.clear();
                         }
                       },
                       decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none),
@@ -264,11 +264,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 const SizedBox(width: 8),
                 GestureDetector(
                 onTap: () {
-                  final txt = _msgCtrl.text.trim();
+                  final txt = msgCtrl.text.trim();
                   if (txt.isEmpty) return;
                   CloudService.sendLiveMessage(_viewerName, txt);
                   setState(() => _chat.add({'user': _viewerName, 'text': txt}));
-                  _msgCtrl.clear();
+                  msgCtrl.clear();
                 },
                 child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFF00F2FE), child: Icon(Icons.send_rounded, color: Colors.black, size: 18)),
               ),
