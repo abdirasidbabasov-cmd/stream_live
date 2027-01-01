@@ -48,4 +48,22 @@ class LiveKitService {
     }
     return room;
   }
+
+  static Future<void> sendRoomEvent(Room? room, Map<String, dynamic> data) async {
+    if (room?.localParticipant == null) return;
+    try {
+      await room!.localParticipant!.publishData(utf8.encode(jsonEncode(data)), reliable: true);
+    } catch (_) {}
+  }
+
+  static EventsListener<RoomEvent> listenRoomEvents(Room room, void Function(Map<String, dynamic>) onData) {
+    final listener = room.createListener();
+    listener.on<DataReceivedEvent>((event) {
+      try {
+        final decoded = jsonDecode(utf8.decode(event.data));
+        if (decoded is Map<String, dynamic>) onData(decoded);
+      } catch (_) {}
+    });
+    return listener;
+  }
 }

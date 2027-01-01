@@ -19,6 +19,8 @@ class LiveViewerScreen extends StatefulWidget {
 
 class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Room? _room;
+  EventsListener<RoomEvent>? _lkListener;
+  String _lkStatus = 'Подключение...';
   List<Map<String, dynamic>> _streams = [];
   List<Map<String, dynamic>> _chat = [];
   bool _loading = true;
@@ -84,7 +86,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       initialBalance: 1000,
       onSendGift: (g, combo) {
         final msgText = "отправил(-а) ${g.emoji} ${g.name} x$combo (+${g.cost})";
-        CloudService.sendLiveMessage(_viewerName, msgText, isGift: true);
+        LiveKitService.sendRoomEvent(_room, {'type': 'gift', 'user': _viewerName, 'giftId': g.id, 'text': msgText, 'combo': combo});
         setState(() {
           _chat.add({'user': _viewerName, 'text': msgText, 'isGift': true});
           _activeFullGift = ActiveGiftAnimation(
@@ -135,10 +137,28 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       userName: "\${_viewerName}_viewer_\${DateTime.now().millisecondsSinceEpoch % 9999}",
       isHost: false,
     );
-    room.addListener(() {
-      if (mounted) setState(() {});
+    _lkListener?.dispose();
+    _lkListener = LiveKitService.listenRoomEvents(room, (data) {
+      if (!mounted) return;
+      final type = data['type'];
+      if (type == 'chat') {
+        setState(() => _chat.add({'user': data['user'] ?? 'Гость', 'text': data['text'] ?? ''}));
+      } else if (type == 'gift') {
+        final gid = data['giftId'];
+        final sender = (data['user'] ?? 'Зритель').toString();
+        final text = (data['text'] ?? 'отправил(-а) подарок').toString();
+        final combo = (data['combo'] is int) ? data['combo'] as int : 1;
+        final gift = kAllLiveGifts.firstWhere((g) => g.id == gid, orElse: () => kAllLiveGifts.first);
+        setState(() {
+          _chat.add({'user': sender, 'text': text, 'isGift': true});
+          _activeFullGift = ActiveGiftAnimation(id: DateTime.now().millisecondsSinceEpoch, sender: sender, target: 'Ведущий', gift: gift, combo: combo);
+        });
+      }
     });
-    if (mounted) setState(() => _room = room);
+    room.addListener(() {
+      if (mounted) setState(() => _lkStatus = "В эфире (участников: \${room.remoteParticipants.length + 1})");
+    });
+    if (mounted) setState(() { _room = room; _lkStatus = "Подключено (участников: \${room.remoteParticipants.length + 1})"; });
   }
 
   @override
@@ -153,10 +173,10 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   Widget _buildRemoteVideo() {
     if (_room != null) {
       for (final p in _room!.remoteParticipants.values) {
-        final pub = p.videoTrackPublications.firstOrNull;
-        final track = pub?.track;
-        if (track != null) {
-          return VideoTrackRenderer(track, fit: VideoViewFit.cover);
+        for (final pub in p.videoTrackPublications) {
+          if (pub.track is VideoTrack) {
+            return VideoTrackRenderer(pub.track as VideoTrack, fit: VideoViewFit.cover);
+          }
         }
       }
     }
@@ -164,20 +184,14 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       color: const Color(0xFF1A1A1E),
       child: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const CircularProgressIndicator(color: Color(0xFFFE2C55)),
+          const CircularProgressIndicator(color: Color(0xFFFF2C55)),
           const SizedBox(height: 14),
-          Text(
-            (_streams.isEmpty && (_room == null || _room!.remoteParticipants.isEmpty))
-                ? 'Сейчас нет активных эфиров.\nЗапустите эфир на 1-м телефоне!'
-                : 'Подключаемся к видеопотоку ${_streams.first['host_name']}...',
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white70, fontSize: 14),
-          ),
+          Text("Ожидание видеопотока ведущего...\n\$_lkStatus", textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 14)),
           const SizedBox(height: 12),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFE2C55)),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFF2C55)),
             onPressed: _initViewer,
-            child: const Text('Обновить список эфиров', style: TextStyle(color: Colors.white)),
+            child: const Text('Переподключиться к эфиру', style: TextStyle(color: Colors.white)),
           ),
         ]),
       ),
@@ -276,7 +290,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 onTap: () {
                   final txt = localMsgCtrl.text.trim();
                   if (txt.isEmpty) return;
-                  CloudService.sendLiveMessage(_viewerName, txt);
+                  LiveKitService.sendRoomEvent(_room, {'type': 'chat', 'user': _viewerName, 'text': txt});
                   setState(() => _chat.add({'user': _viewerName, 'text': txt}));
                   localMsgCtrl.clear();
                 },
@@ -289,7 +303,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               ),
               const SizedBox(width: 6),
               GestureDetector(
-                onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
+                onTap: () => { LiveKitService.sendRoomEvent(_room, {'type': 'chat', 'user': _viewerName, 'text': '❤️ поставил(-а) лайк'}); setState(() => _chat.add({'user': _viewerName, 'text': '❤️ поставил(-а) лайк'})); },
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
               ),
               ]),

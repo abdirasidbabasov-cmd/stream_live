@@ -51,6 +51,7 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
   final _rnd = Random();
   StreamSubscription? _chatSub;
   Room? _lkRoom;
+  EventsListener<RoomEvent>? _lkHostListener;
 
   final List<Map<String, dynamic>> _chat = [
     {'user': 'shodiyorabsadikovs', 'text': 'privet krasavitsa', 'join': false, 'c': const Color(0xFF455A64)},
@@ -85,6 +86,24 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
         setState(() {
           _lkRoom = room;
           _lkConnected = true;
+          _lkHostListener?.dispose();
+          _lkHostListener = LiveKitService.listenRoomEvents(room, (data) {
+            if (!mounted) return;
+            final type = data['type'];
+            if (type == 'chat') {
+              setState(() => _chat.add({'user': data['user'] ?? 'Зритель', 'lvl': '1', 'text': data['text'] ?? '', 'join': false, 'c': const Color(0xFF00F2FE)}));
+            } else if (type == 'gift') {
+              final gid = data['giftId'];
+              final sender = (data['user'] ?? 'Зритель').toString();
+              final text = (data['text'] ?? 'отправил(-а) подарок').toString();
+              final combo = (data['combo'] is int) ? data['combo'] as int : 1;
+              final gift = kAllLiveGifts.firstWhere((g) => g.id == gid, orElse: () => kAllLiveGifts.first);
+              setState(() {
+                _chat.add({'user': sender, 'lvl': 'VIP', 'text': text, 'join': false, 'c': const Color(0xFFFF2C55)});
+                _activeFullGift = ActiveGiftAnimation(id: DateTime.now().millisecondsSinceEpoch, sender: sender, target: widget.hostName, gift: gift, combo: combo);
+              });
+            }
+          });
         });
       }
     } catch (_) {}
@@ -496,7 +515,7 @@ child: Text(isSent ? 'Отправлено ✓' : 'Отправить', style: c
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
               child: Row(children: [
-Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { final msg = txt.trim(); setState(() => _chat.add({'user': widget.hostName, 'text': msg, 'join': false, 'c': const Color(0xFF111111)})); CloudService.sendLiveMessage(widget.hostName, msg); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
+Expanded(child: Container(height: 38, padding: const EdgeInsets.symmetric(horizontal: 12), decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)), child: TextField(controller: _msgCtrl, style: const TextStyle(color: Colors.white, fontSize: 13), onSubmitted: (txt) { if (txt.trim().isNotEmpty) { final msg = txt.trim(); setState(() => _chat.add({'user': widget.hostName, 'text': msg, 'join': false, 'c': const Color(0xFF111111)})); LiveKitService.sendRoomEvent(_lkRoom, {'type': 'chat', 'user': widget.hostName, 'text': msg}); _msgCtrl.clear(); } }, decoration: const InputDecoration(hintText: 'Введите сообщение... 😊', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none)))),
 const SizedBox(width: 6),
 GestureDetector(onTap:()=>setState((){_showStickerWheel=!_showStickerWheel;}),child:const CircleAvatar(radius:18,backgroundColor:Colors.black54,child:Icon(Icons.face_retouching_natural_rounded,color:Colors.white,size:19))),const SizedBox(width:6),GestureDetector(onTap:_openDjMusicDeck,child:const CircleAvatar(radius:18,backgroundColor:Colors.black54,child:Icon(Icons.music_note_rounded,color:Colors.white,size:19))),const SizedBox(width:6),GestureDetector(onTap:_openGifts,child:const CircleAvatar(radius:18,backgroundColor:Color(0xFFFF2C55),child:Icon(Icons.card_giftcard_rounded,color:Colors.white,size:19))),const SizedBox(width:6),GestureDetector(onTap:_openShareSheet,child:const CircleAvatar(radius:18,backgroundColor:Colors.black54,child:Icon(Icons.reply,color:Colors.white,size:19))),]),),]),),]),),);
   }
