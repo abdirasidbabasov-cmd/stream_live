@@ -23,7 +23,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   List<Map<String, dynamic>> _chat = [];
   bool _loading = true;
   String _viewerName = 'Гость_${DateTime.now().second}';
-  final _msgCtrl = TextEditingController();
+  
   StreamSubscription? _chatSub;
   bool _showStickerWheel = false;
   bool _showEmojiBar = false;
