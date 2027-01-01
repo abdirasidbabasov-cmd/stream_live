@@ -303,7 +303,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               ),
               const SizedBox(width: 6),
               GestureDetector(
-                onTap: () => { LiveKitService.sendRoomEvent(_room, {'type': 'chat', 'user': _viewerName, 'text': '❤️ поставил(-а) лайк'}); setState(() => _chat.add({'user': _viewerName, 'text': '❤️ поставил(-а) лайк'})); },
+                onTap: () { LiveKitService.sendRoomEvent(_room, {'type': 'chat', 'user': _viewerName, 'text': '❤️ поставил(-а) лайк'}); setState(() => _chat.add({'user': _viewerName, 'text': '❤️ поставил(-а) лайк'})); },
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
               ),
               ]),
