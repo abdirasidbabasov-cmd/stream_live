@@ -86,8 +86,8 @@ class _LiveBattleScreenState extends State<LiveBattleScreen> {
         setState(() {
           _lkRoom = room;
           _lkConnected = true;
-          try { await room.localParticipant?.setCameraEnabled(true); } catch (_) {}
-          try { await room.localParticipant?.setMicrophoneEnabled(true); } catch (_) {}
+          room.localParticipant?.setCameraEnabled(true);
+          room.localParticipant?.setMicrophoneEnabled(true);
           _lkHostListener?.dispose();
           _lkHostListener = LiveKitService.listenRoomEvents(room, (data) {
             if (!mounted) return;
