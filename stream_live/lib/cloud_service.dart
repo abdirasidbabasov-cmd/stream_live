@@ -42,7 +42,7 @@ class CloudService {
         .from('live_messages')
         .stream(primaryKey: ['id'])
         .order('created_at', ascending: true)
-        .map((rows) => rows.map((r) => {
+        .map((rows) => rows.where((r) => !(r['message'] ?? '').toString().startsWith('__LIVE_')).map((r) => {
               'user': r['sender'] ?? 'Гость',
               'text': r['message'] ?? '',
               'join': r['is_gift'] == true,
@@ -63,6 +63,13 @@ class CloudService {
 
   static Future<void> startStreamRecord(String hostName, String title, String roomName) async {
     try {
+      await db.from('live_messages').insert({
+        'sender': hostName,
+        'message': '__LIVE_ON__:\$title',
+        'is_gift': false,
+      });
+    } catch (_) {}
+    try {
       await db.from('active_streams').delete().eq('host_name', hostName);
       await db.from('active_streams').insert({
         'host_name': hostName,
@@ -75,6 +82,13 @@ class CloudService {
 
   static Future<void> stopStreamRecord(String hostName) async {
     try {
+      await db.from('live_messages').insert({
+        'sender': hostName,
+        'message': '__LIVE_OFF__',
+        'is_gift': false,
+      });
+    } catch (_) {}
+    try {
       await db.from('active_streams').delete().eq('host_name', hostName);
     } catch (_) {}
   }
@@ -82,7 +96,28 @@ class CloudService {
   static Future<List<Map<String, dynamic>>> fetchActiveStreams() async {
     try {
       final rows = await db.from('active_streams').select().eq('is_live', true).order('created_at', ascending: false);
-      return List<Map<String, dynamic>>.from(rows);
+      if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {}
+    try {
+      final msgs = await db.from('live_messages').select().order('created_at', ascending: false).limit(60);
+      final Map<String, Map<String, dynamic>> active = {};
+      final Set<String> stopped = {};
+      for (final m in msgs) {
+        final sender = (m['sender'] ?? '').toString();
+        final msg = (m['message'] ?? '').toString();
+        if (sender.isEmpty || stopped.contains(sender) || active.containsKey(sender)) continue;
+        if (msg == '__LIVE_OFF__') {
+          stopped.add(sender);
+        } else if (msg.startsWith('__LIVE_ON__:')) {
+          active[sender] = {
+            'host_name': sender,
+            'title': msg.substring('__LIVE_ON__:'.length),
+            'room_name': 'room_\$sender',
+            'is_live': true,
+          };
+        }
+      }
+      return active.values.toList();
     } catch (_) {
       return [];
     }
