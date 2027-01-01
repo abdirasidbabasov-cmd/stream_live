@@ -30,8 +30,6 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   int _emojiSeq = 0;
   ActiveGiftAnimation? _activeFullGift;
   final Set<String> _seenNetGifts = {};
-  ActiveGiftAnimation? _activeFullGift;
-  final Set<String> _seenNetGifts = {};
   int _shares = 13;
   final List<FloatingEmojiItem> _floatingEmojis = [];
 
@@ -282,8 +280,6 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               GestureDetector(
                 onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
-              ),
-                ),
               ]),
             ),
           ]),
