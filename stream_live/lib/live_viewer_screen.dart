@@ -134,7 +134,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _chatSub?.cancel();
-    localMsgCtrl.dispose();
+    
     _room?.disconnect();
     _room?.dispose();
     super.dispose();
@@ -254,7 +254,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                       onSubmitted: (txt) {
                         if (txt.trim().isNotEmpty) {
                           CloudService.sendLiveMessage(_viewerName, txt.trim());
-                          _localMsgCtrl.clear();
+                          localMsgCtrl.clear();
                         }
                       },
                       decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none),
