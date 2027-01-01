@@ -99,10 +99,10 @@ class CloudService {
       if (rows.isNotEmpty) return List<Map<String, dynamic>>.from(rows);
     } catch (_) {}
     try {
-      final msgs = await db.from('live_messages').select().order('created_at', ascending: false).limit(60);
+      final msgs = await db.from('live_messages').select();
       final Map<String, Map<String, dynamic>> active = {};
       final Set<String> stopped = {};
-      for (final m in msgs) {
+      for (final m in msgs.reversed) {
         final sender = (m['sender'] ?? '').toString();
         final msg = (m['message'] ?? '').toString();
         if (sender.isEmpty || stopped.contains(sender) || active.containsKey(sender)) continue;

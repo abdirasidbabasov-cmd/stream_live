@@ -132,6 +132,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     });
     if (list.isNotEmpty) {
       await _joinRoom(list.first['room_name'] ?? 'ab_main_live');
+    } else {
+      await _joinRoom('ab_main_live');
     }
     _chatSub = CloudService.liveChatStream().listen((msgs) {
       if (mounted) { final ng = tryBuildNetworkGift(msgs, _viewerName, _seenNetGifts); setState(() { _chat = msgs; if (ng != null) _activeFullGift = ng; }); }
@@ -178,7 +180,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
           const CircularProgressIndicator(color: Color(0xFFFE2C55)),
           const SizedBox(height: 14),
           Text(
-            _streams.isEmpty
+            (_streams.isEmpty && (_room == null || _room!.remoteParticipants.isEmpty))
                 ? 'Сейчас нет активных эфиров.\nЗапустите эфир на 1-м телефоне!'
                 : 'Подключаемся к видеопотоку ${_streams.first['host_name']}...',
             textAlign: TextAlign.center,
