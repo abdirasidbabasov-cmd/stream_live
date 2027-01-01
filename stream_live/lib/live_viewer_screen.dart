@@ -18,6 +18,7 @@ class LiveViewerScreen extends StatefulWidget {
 }
 
 class _LiveViewerScreenState extends State<LiveViewerScreen> {
+  final TextEditingController _msgCtrl = TextEditingController();
   Room? _room;
   List<Map<String, dynamic>> _streams = [];
   List<Map<String, dynamic>> _chat = [];
@@ -281,6 +282,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               GestureDetector(
                 onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
+              ),
               ]),
             ),
           ]),
