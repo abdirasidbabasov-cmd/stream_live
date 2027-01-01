@@ -275,6 +275,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: _openGiftsSheet,
+                child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFFFF2C55), child: Text('🎁', style: TextStyle(fontSize: 18))),
               ),
               const SizedBox(width: 6),
               GestureDetector(
