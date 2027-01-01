@@ -263,8 +263,25 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 ),
                 const SizedBox(width: 8),
                 GestureDetector(
-                  onTap: () => CloudService.sendLiveMessage(_viewerName, 'отправил(-а) Розу 🌹 (+100)', isGift: true),
-                  child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFFFE2C55), child: Text('🌹', style: TextStyle(fontSize: 18))),
+                onTap: () {
+                  final txt = _msgCtrl.text.trim();
+                  if (txt.isEmpty) return;
+                  CloudService.sendLiveMessage(_viewerName, txt);
+                  setState(() => _chat.add({'user': _viewerName, 'text': txt}));
+                  _msgCtrl.clear();
+                },
+                child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFF00F2FE), child: Icon(Icons.send_rounded, color: Colors.black, size: 18)),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: _openGiftsSheet,
+                child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFFFF2C55), child: Text('🎁', style: TextStyle(fontSize: 18))),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
+                child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
+              ), child: Text('🌹', style: TextStyle(fontSize: 18))),
                 ),
               ]),
             ),
