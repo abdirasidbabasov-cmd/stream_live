@@ -275,13 +275,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: _openGiftsSheet,
-                child: const CircleAvatar(radius: 19, backgroundColor: Color(0xFFFF2C55), child: Text('🎁', style: TextStyle(fontSize: 18))),
               ),
               const SizedBox(width: 6),
               GestureDetector(
                 onTap: () => CloudService.sendLiveMessage(_viewerName, '❤️ поставил(-а) лайк'),
                 child: const CircleAvatar(radius: 18, backgroundColor: Colors.white12, child: Text('❤️', style: TextStyle(fontSize: 16))),
-              ), child: Text('🌹', style: TextStyle(fontSize: 18))),
                 ),
               ]),
             ),
