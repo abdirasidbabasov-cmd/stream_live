@@ -18,7 +18,6 @@ class LiveViewerScreen extends StatefulWidget {
 }
 
 class _LiveViewerScreenState extends State<LiveViewerScreen> {
-  final TextEditingController _msgCtrl = TextEditingController();
   Room? _room;
   List<Map<String, dynamic>> _streams = [];
   List<Map<String, dynamic>> _chat = [];
@@ -135,7 +134,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   @override
   void dispose() {
     _chatSub?.cancel();
-    _msgCtrl.dispose();
+    localMsgCtrl.dispose();
     _room?.disconnect();
     _room?.dispose();
     super.dispose();
@@ -197,6 +196,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final localMsgCtrl = TextEditingController();
     final active = _streams.isNotEmpty ? _streams.first : null;
     return Scaffold(
       backgroundColor: Colors.black,
@@ -249,12 +249,12 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
                     child: TextField(
-                      controller: _msgCtrl,
+                      controller: localMsgCtrl,
                       style: const TextStyle(color: Colors.white, fontSize: 13),
                       onSubmitted: (txt) {
                         if (txt.trim().isNotEmpty) {
                           CloudService.sendLiveMessage(_viewerName, txt.trim());
-                          __msgCtrl.clear();
+                          _localMsgCtrl.clear();
                         }
                       },
                       decoration: const InputDecoration(hintText: 'Написать в эфир...', hintStyle: TextStyle(color: Colors.white60, fontSize: 13), border: InputBorder.none),
@@ -264,11 +264,11 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
                 const SizedBox(width: 8),
               GestureDetector(
                 onTap: () {
-                  final txt = _msgCtrl.text.trim();
+                  final txt = localMsgCtrl.text.trim();
                   if (txt.isEmpty) return;
                   CloudService.sendLiveMessage(_viewerName, txt);
                   setState(() => _chat.add({'user': _viewerName, 'text': txt}));
-                  _msgCtrl.clear();
+                  localMsgCtrl.clear();
                 },
                 child: const CircleAvatar(radius: 18, backgroundColor: Color(0xFF00F2FE), child: Icon(Icons.send_rounded, color: Colors.black, size: 18)),
               ),
