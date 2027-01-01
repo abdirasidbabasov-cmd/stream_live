@@ -85,7 +85,7 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
       targetLabel: 'Ведущий эфира',
       initialBalance: 1000,
       onSendGift: (g, combo) {
-        final msgText = "отправил(-а) \${g.emoji} \${g.name} x\$combo (+\${g.cost})";
+        final msgText = "отправил(-а) ${g.emoji} ${g.name} x$combo (+${g.cost})";
         CloudService.sendLiveMessage(_viewerName, msgText, isGift: true);
         setState(() {
           _chat.add({'user': _viewerName, 'text': msgText, 'isGift': true});
