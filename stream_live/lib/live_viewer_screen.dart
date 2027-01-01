@@ -50,7 +50,8 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF141824),
-      builder: (ctx) => SafeArea(
+      builder: (ctx) => GiftOverlayLayer(activeGift: _activeFullGift, onFinished: () => setState(() => _activeFullGift = null)),
+          SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -77,50 +78,26 @@ class _LiveViewerScreenState extends State<LiveViewerScreen> {
   }
 
   void _openGiftsSheet() {
-    final gifts = [
-      ['\u{1F339}', 'Rose', 10],
-      ['\u{1F496}', 'Heart', 50],
-      ['\u{1F525}', 'Fire', 100],
-      ['\u{1F451}', 'Crown', 500],
-      ['\u{1F48E}', 'Diamond', 1000],
-      ['\u{1F3CE}', 'Car', 5000],
-    ];
-    showModalBottomSheet(
+    showEnhancedGiftsSheet(
       context: context,
-      backgroundColor: const Color(0xFF141824),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: gifts.map((g) => GestureDetector(
-              onTap: () {
-                Navigator.pop(ctx);
-                CloudService.sendLiveMessage(_viewerName, '\u{1F381} \${g[1]} \${g[0]} (+\${g[2]})');
-                _triggerSticker(StickerDef(id: 'g', emoji: g[0] as String), null);
-              },
-              child: Chip(label: Text('\${g[0]} \${g[1]} (\${g[2]})')),
-            )).toList(),
-          ),
-        ),
-      ),
+      targetLabel: 'Ведущий эфира',
+      initialBalance: 1000,
+      onSendGift: (g, combo) {
+        final msgText = "отправил(-а) \${g.emoji} \${g.name} x\$combo (+\${g.cost})";
+        CloudService.sendLiveMessage(_viewerName, msgText, isGift: true);
+        setState(() {
+          _chat.add({'user': _viewerName, 'text': msgText, 'isGift': true});
+          _activeFullGift = ActiveGiftAnimation(
+            id: DateTime.now().millisecondsSinceEpoch,
+            sender: _viewerName,
+            target: 'Ведущий эфира',
+            gift: g,
+            combo: combo,
+          );
+        });
+        return true;
+      },
     );
-  }
-
-  void _openShareSheet() {
-    setState(() => _shares++);
-    Clipboard.setData(const ClipboardData(text: 'https://streamlive.app'));
-    CloudService.sendLiveMessage(_viewerName, '\u{1F517} \u{043F}\u{043E}\u{0434}\u{0435}\u{043B}\u{0438}\u{043B}\u{0441}\u{044F} \u{044D}\u{0444}\u{0438}\u{0440}\u{043E}\u{043C}');
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('\u{0421}\u{0441}\u{044B}\u{043B}\u{043A}\u{0430} \u{0441}\u{043A}\u{043E}\u{043F}\u{0438}\u{0440}\u{043E}\u{0432}\u{0430}\u{043D}\u{0430}')),
-    );
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _initViewer();
   }
 
   Future<void> _initViewer() async {
